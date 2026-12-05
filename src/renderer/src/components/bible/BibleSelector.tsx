@@ -13,6 +13,7 @@ import * as Popover from '@radix-ui/react-popover'
 import Button from '../common/Button2'
 import tw from 'twin.macro'
 import useBibleNav from '@renderer/hooks/useBibleNav'
+import { matchBibleQuery, parseBibleReference } from '@renderer/utils/parseBibleReference'
 
 type SelectedBible = {
   book: number | null
@@ -24,6 +25,8 @@ export default function BibleSelector(): JSX.Element {
   const bookListRef = useRef<HTMLUListElement>(null)
   const chapterListRef = useRef<HTMLUListElement>(null)
   const verseListRef = useRef<HTMLUListElement>(null)
+  const referenceInputRef = useRef<HTMLInputElement>(null)
+  const scrollTargetRef = useRef<SelectedBible | null>(null)
 
   const book = useAtomValue(bookAtom)
   const chapter = useAtomValue(chapterAtom)
@@ -33,6 +36,9 @@ export default function BibleSelector(): JSX.Element {
   const [lastVerse, setLastVerse] = useState<number>(0)
   const [openBookSelector, setOpenBookSelector] = useState(false)
   const [selectedBible, setSelectedBible] = useState<SelectedBible>({ book, chapter, verse })
+  const [referenceQuery, setReferenceQuery] = useState('')
+  const [referenceInvalid, setReferenceInvalid] = useState(false)
+  const [scrollKey, setScrollKey] = useState(0)
 
   const bookShortName = BOOK_INFO.find((el) => el.id === book)?.shortName
 
@@ -40,26 +46,23 @@ export default function BibleSelector(): JSX.Element {
   const { canGoBack, canGoForward, goBackAndSearch, goForwardAndSearch, pushAndSearch } =
     useBibleNav(searchBible)
 
-  const scrollToSelected = (): void => {
-    if (selectedBible.book && bookListRef.current) {
-      const target = bookListRef.current.querySelector<HTMLLIElement>(
-        `li[data-book-id="${selectedBible.book}"]`
-      )
-      target?.scrollIntoView({ block: 'start' })
+  const scrollListsTo = (target: SelectedBible): void => {
+    if (target.book && bookListRef.current) {
+      bookListRef.current
+        .querySelector<HTMLLIElement>(`li[data-book-id="${target.book}"]`)
+        ?.scrollIntoView({ block: 'start' })
     }
 
-    if (selectedBible.chapter && chapterListRef.current) {
-      const target = chapterListRef.current.querySelector<HTMLLIElement>(
-        `li[data-chapter="${selectedBible.chapter}"]`
-      )
-      target?.scrollIntoView({ block: 'start' })
+    if (target.chapter && chapterListRef.current) {
+      chapterListRef.current
+        .querySelector<HTMLLIElement>(`li[data-chapter="${target.chapter}"]`)
+        ?.scrollIntoView({ block: 'start' })
     }
 
-    if (selectedBible.verse && verseListRef.current) {
-      const target = verseListRef.current.querySelector<HTMLLIElement>(
-        `li[data-verse="${selectedBible.verse}"]`
-      )
-      target?.scrollIntoView({ block: 'start' })
+    if (target.verse && verseListRef.current) {
+      verseListRef.current
+        .querySelector<HTMLLIElement>(`li[data-verse="${target.verse}"]`)
+        ?.scrollIntoView({ block: 'start' })
     }
   }
 
@@ -95,14 +98,78 @@ export default function BibleSelector(): JSX.Element {
   }, [selectedBible.book, selectedBible.chapter])
 
   useEffect(() => {
-    if (!openBookSelector) return
+    if (!openBookSelector) {
+      setReferenceQuery('')
+      setReferenceInvalid(false)
+      scrollTargetRef.current = null
+      return
+    }
 
-    setSelectedBible({ book, chapter, verse })
+    const current = { book, chapter, verse }
+    setSelectedBible(current)
 
-    setTimeout(() => {
-      scrollToSelected()
+    const timer = window.setTimeout(() => {
+      referenceInputRef.current?.focus()
+      scrollListsTo(current)
     }, 0)
+
+    return () => window.clearTimeout(timer)
   }, [openBookSelector])
+
+  useEffect(() => {
+    if (!openBookSelector || scrollKey === 0) return
+
+    const target = scrollTargetRef.current
+    if (!target) return
+
+    const frame = window.requestAnimationFrame(() => {
+      scrollListsTo(target)
+    })
+
+    return () => window.cancelAnimationFrame(frame)
+  }, [openBookSelector, scrollKey, lastVerse])
+
+  const handleReferenceChange = (raw: string): void => {
+    setReferenceQuery(raw)
+    setReferenceInvalid(false)
+
+    const matched = matchBibleQuery(raw)
+    if (!matched) return
+
+    const next = {
+      book: matched.book,
+      chapter: matched.chapter,
+      verse: matched.verse
+    }
+    scrollTargetRef.current = next
+    setSelectedBible(next)
+    setScrollKey((key) => key + 1)
+  }
+
+  const handleReferenceKeyDown = (e: React.KeyboardEvent<HTMLInputElement>): void => {
+    if (e.nativeEvent.isComposing || e.key === 'Process') return
+
+    if (e.key === 'Escape') {
+      if (!referenceQuery) return
+      e.preventDefault()
+      e.stopPropagation()
+      setReferenceQuery('')
+      setReferenceInvalid(false)
+      return
+    }
+
+    if (e.key !== 'Enter') return
+
+    e.preventDefault()
+    const parsed = parseBibleReference(referenceQuery)
+    if (!parsed) {
+      setReferenceInvalid(true)
+      return
+    }
+
+    void pushAndSearch(parsed)
+    setOpenBookSelector(false)
+  }
 
   return (
     <div className="flex items-center gap-6pxr">
@@ -141,9 +208,30 @@ export default function BibleSelector(): JSX.Element {
             style={{
               height: 'calc(var(--radix-popover-content-available-height) - 16px)'
             }}
+            onOpenAutoFocus={(event) => {
+              event.preventDefault()
+              referenceInputRef.current?.focus()
+            }}
           >
-            <div className="flex flex-col">
-              <div className="flex items-center h-28pxr py-4pxr border-b border-b-gray-300 font-bold text-[14px]">
+            <div className="flex flex-col h-full w-246pxr">
+              <input
+                ref={referenceInputRef}
+                type="text"
+                value={referenceQuery}
+                aria-label="성경 구절 이동"
+                title="성경 구절 이동. 예: 창 1:1, 출 2:5"
+                placeholder="창 1:1"
+                spellCheck={false}
+                autoComplete="off"
+                onChange={(e) => handleReferenceChange(e.target.value)}
+                onKeyDown={handleReferenceKeyDown}
+                className={`shrink-0 h-32pxr w-full px-8pxr border-b bg-white font-bold text-[14px] outline-none select-text ${
+                  referenceInvalid
+                    ? 'border-b-red-500 text-red-600'
+                    : 'border-b-gray-300 text-blue-600'
+                }`}
+              />
+              <div className="flex items-center shrink-0 h-28pxr py-4pxr border-b border-b-gray-300 font-bold text-[14px]">
                 <div className="flex items-center gap-2pxr w-110pxr h-full px-2pxr">
                   <Button
                     type="button"
@@ -165,13 +253,14 @@ export default function BibleSelector(): JSX.Element {
                 <div className="w-68pxr h-full border-x text-center">장</div>
                 <div className="w-68pxr h-full text-center">절</div>
               </div>
-              <div className="flex h-[calc(100%-28px)]">
-                <ul ref={bookListRef} className="w-110pxr overflow-y-auto">
+              <div className="flex flex-1 min-h-0">
+                <ul ref={bookListRef} className="w-110pxr h-full overflow-y-auto">
                   {BOOK_INFO.map((el) => (
                     <li
                       key={el.id}
                       data-book-id={el.id}
                       onClick={() => {
+                        scrollTargetRef.current = null
                         setSelectedBible({ book: el.id, chapter: null, verse: null })
                       }}
                       css={[
@@ -186,12 +275,13 @@ export default function BibleSelector(): JSX.Element {
                     </li>
                   ))}
                 </ul>
-                <ul ref={chapterListRef} className="w-68pxr overflow-y-auto border-x">
+                <ul ref={chapterListRef} className="w-68pxr h-full overflow-y-auto border-x">
                   {BIBLE_COUNT_INFO.filter((el) => el.book === selectedBible.book).map((el) => (
                     <li
                       key={el.chapter}
                       data-chapter={el.chapter}
                       onClick={() => {
+                        scrollTargetRef.current = null
                         setSelectedBible({ ...selectedBible, chapter: el.chapter, verse: null })
                       }}
                       css={[
@@ -206,13 +296,14 @@ export default function BibleSelector(): JSX.Element {
                     </li>
                   ))}
                 </ul>
-                <ul ref={verseListRef} className="w-68pxr overflow-y-auto">
+                <ul ref={verseListRef} className="w-68pxr h-full overflow-y-auto">
                   {Array.from({ length: lastVerse }).map((_, index) => (
                     <li
                       key={index + 1}
                       data-verse={index + 1}
                       onClick={() => {
                         if (selectedBible.book && selectedBible.chapter) {
+                          scrollTargetRef.current = null
                           setSelectedBible({ ...selectedBible, verse: index + 1 })
                           pushAndSearch({
                             book: selectedBible.book,
