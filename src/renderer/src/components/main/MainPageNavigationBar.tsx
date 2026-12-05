@@ -1,5 +1,5 @@
 import Button from '../common/Button2'
-import PanelTextSizeSelector from '../common/PanelTextSizeSelector'
+import PanelFontSizeControl from '../common/PanelFontSizeControl'
 import * as Separator from '@radix-ui/react-separator'
 import SimpleLexicalCodeSearch from '../lexicon/SimpleLexicalCodeSearch'
 import NavigationBar from '../common/NavigationBar'
@@ -66,7 +66,7 @@ export default function MainPageNavigationBar(): JSX.Element {
         >
           <HymnSearchIcon className="w-5 h-5" />
         </Button>
-        <PanelTextSizeSelector />
+        <PanelFontSizeControl />
       </div>
 
       <Separator.Root
