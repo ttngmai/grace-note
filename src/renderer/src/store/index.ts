@@ -1,7 +1,8 @@
 import { createPersistentAtom } from '@renderer/utils/createPersistentAtom'
+import { loadHymnPlaylist } from '@renderer/utils/hymnPlaylist'
 import { createInitialPanelGrid, migratePanelGridCategories } from '@renderer/utils/panelUtils'
 import { PANEL_CATEGORIES_AND_VERSIONS, PANEL_COLUMNS } from '@shared/constants'
-import { Bible, Hymn, Theme } from '@shared/models'
+import { Bible, Hymn, HymnPlaylistItem, Theme } from '@shared/models'
 import {
   FindKeywordFromBibleParams,
   ColumnSelectorState,
@@ -101,6 +102,7 @@ export const hymnPageViewModeAtom = createPersistentAtom<HymnPageViewMode>(
 )
 export const scoreViewModeAtom = createPersistentAtom<ScoreViewMode>('scoreViewMode', 'imageMode')
 export const showHymnIndexAtom = createPersistentAtom<boolean>('showHymnIndex', false)
+export const showHymnPlaylistAtom = createPersistentAtom<boolean>('showHymnPlaylist', false)
 export const hymnTextSizeAtom = createPersistentAtom<number>('hymnTextSize', 16)
 export const hymnViewerAtom = createPersistentAtom<Record<string, ViewerSettings>>('hymnViewer', {
   hymnIndex: { backgroundColor: '#fff', textColor: '#000' },
@@ -122,9 +124,13 @@ export const hymnSearchResultAtom = atom<PagedResult<Hymn>>({
 })
 
 // 플레이리스트 관련 atoms
-export const hymnPlaylistAtom = createPersistentAtom<Hymn[]>('hymnPlaylist', [])
+export const hymnPlaylistAtom = createPersistentAtom<HymnPlaylistItem[]>(
+  'hymnPlaylist',
+  loadHymnPlaylist()
+)
 export const currentPlaylistIndexAtom = createPersistentAtom<number>('currentPlaylistIndex', 0)
-export const isPlaylistModeAtom = createPersistentAtom<boolean>('isPlaylistMode', false)
+/** 곡이 끝나면 목록의 다음 곡으로 넘어갑니다. 저장 키는 기존 설정을 유지합니다. */
+export const continuousPlayAtom = createPersistentAtom<boolean>('isPlaylistMode', false)
 export const playlistRepeatModeAtom = createPersistentAtom<boolean>('playlistRepeatMode', true)
 export const playingAtom = createPersistentAtom<boolean>('playing', false)
 

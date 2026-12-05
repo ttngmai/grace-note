@@ -16,6 +16,8 @@ import tw, { TwStyle } from 'twin.macro'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { fetchHymns } from '@renderer/api/hymn'
 import { isLight } from '@renderer/utils/contrastColor'
+import { isResponsiveReading } from '@renderer/utils/hymnPlaylist'
+import { PlaylistAddIconButton, useHymnPlaylist } from './useHymnPlaylist'
 
 export default function HymnKeywordViewer(): JSX.Element {
   const keywordMatchedHymnRef = useRef<VirtuosoHandle>(null)
@@ -173,6 +175,8 @@ const HymnList = forwardRef<VirtuosoHandle, HymnListProps>(
     },
     ref
   ) => {
+    const { addHymn, isInPlaylist } = useHymnPlaylist()
+
     return (
       <Virtuoso
         ref={ref}
@@ -182,20 +186,30 @@ const HymnList = forwardRef<VirtuosoHandle, HymnListProps>(
             fetchNextPage()
           }
         }}
-        itemContent={(_, { hymn_number, title, lyrics }) => {
+        itemContent={(_, hymn) => {
+          const { hymn_number, title, lyrics } = hymn
           return (
             <>
               <div className={`w-fit p-16pxr text-[${textSize}px]`}>
-                <a
-                  href="#"
-                  onClick={(e) => {
-                    e.preventDefault()
-                    onLabelClick(hymn_number)
-                  }}
-                  css={[tw`block w-fit font-bold`, isLight ? tw`text-blue-600` : tw`text-white`]}
-                >
-                  {`${hymn_number}. ${title}`}
-                </a>
+                <div className="flex items-center gap-4pxr">
+                  <a
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault()
+                      onLabelClick(hymn_number)
+                    }}
+                    css={[tw`block w-fit font-bold`, isLight ? tw`text-blue-600` : tw`text-white`]}
+                  >
+                    {`${hymn_number}. ${title}`}
+                  </a>
+                  {!isResponsiveReading(Number(hymn_number)) && (
+                    <PlaylistAddIconButton
+                      added={isInPlaylist(hymn_number)}
+                      light={isLight}
+                      onClick={() => addHymn(hymn)}
+                    />
+                  )}
+                </div>
                 <br />
                 <LyricsRenderer
                   hymnNumber={Number(hymn_number)}
