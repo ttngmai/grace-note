@@ -5,6 +5,8 @@ import { hymnAtom, hymnPageViewModeAtom, hymnViewerAtom, scoreViewModeAtom } fro
 import tw, { css } from 'twin.macro'
 import { RuleSet } from 'styled-components'
 import { isLight } from '@renderer/utils/contrastColor'
+import { isResponsiveReading } from '@renderer/utils/hymnPlaylist'
+import { PlaylistAddIconButton, useHymnPlaylist } from './useHymnPlaylist'
 
 /** 선택된 찬송가가 속한 카테고리 레이블들을 재귀적으로 수집 */
 function findCategoryLabelsForHymn(
@@ -43,6 +45,7 @@ export default function HymnIndexViewer(): JSX.Element {
   const setHymnPageViewModeAtom = useSetAtom(hymnPageViewModeAtom)
   const setScoreViewMode = useSetAtom(scoreViewModeAtom)
   const settings = useAtomValue(hymnViewerAtom)
+  const { addHymnByNumber, isInPlaylist } = useHymnPlaylist()
 
   const [openMap, setOpenMap] = useState<Record<string, boolean>>({})
 
@@ -200,15 +203,28 @@ export default function HymnIndexViewer(): JSX.Element {
     if (node.type === 'hymn') {
       return (
         <div
-          css={[
-            tw`py-2pxr cursor-pointer select-none hover:font-bold`,
-            isLight ? tw`hover:text-red-600` : tw`hover:text-red-300`,
-            selectedHymnNumber === node.hymnNumber &&
-              (isLight ? tw`font-bold text-red-600` : tw`font-bold text-red-300`)
-          ]}
+          className="flex items-center gap-4pxr py-2pxr"
           onClick={() => handleHymnClick(node.hymnNumber)}
         >
-          {node.hymnNumber}. {node.title}
+          <span
+            className="min-w-0 flex-1 cursor-pointer select-none"
+            css={[
+              tw`hover:font-bold`,
+              isLight ? tw`hover:text-red-600` : tw`hover:text-red-300`,
+              selectedHymnNumber === node.hymnNumber &&
+                (isLight ? tw`font-bold text-red-600` : tw`font-bold text-red-300`)
+            ]}
+          >
+            {node.hymnNumber}. {node.title}
+          </span>
+          {!isResponsiveReading(Number(node.hymnNumber)) && (
+            <PlaylistAddIconButton
+              variant="circle"
+              added={isInPlaylist(node.hymnNumber)}
+              light={isLight}
+              onClick={() => void addHymnByNumber(node.hymnNumber)}
+            />
+          )}
         </div>
       )
     }

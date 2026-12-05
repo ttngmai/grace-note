@@ -28,6 +28,11 @@ export type Hymn = {
   lyrics: string
 }
 
+export type HymnPlaylistItem = {
+  id: string
+  hymn: Hymn
+}
+
 export type HymnNumberAndTitle = Pick<Hymn, 'hymn_number' | 'title'>
 
 export type Theme = {

@@ -159,7 +159,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     // variant에 공통 적용되는 외곽 스타일(경계/배경)은 fillMode에 따라 달라진다.
     const outerBaseByVariant: Record<Variant, TwStyle[]> = {
       standard: [tw`text-white`],
-      outline: [tw`p-[2px]`],
+      outline: color === 'gray' ? [tw`text-white`] : [tw`p-[2px]`],
       ghost: [tw`bg-transparent transition-colors duration-300`]
     }
 
@@ -167,19 +167,28 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const outerFillByVariant: Record<Variant, TwStyle[]> = {
       standard: fillMode === 'gradient' ? [pal.grad, pal.gradHover] : [pal.solid, pal.solidHover],
       // outline은 외곽 배경을 경계 효과로 사용 → gradient이면 그라데이션 보더, solid면 단색 보더
-      outline: fillMode === 'gradient' ? [pal.grad, pal.gradHover] : [pal.solid, pal.solidHover],
+      // 회색은 속면을 두지 않고 버튼 전체를 회색으로 채운다.
+      outline:
+        color === 'gray'
+          ? [pal.solid, pal.solidHover]
+          : fillMode === 'gradient'
+            ? [pal.grad, pal.gradHover]
+            : [pal.solid, pal.solidHover],
       // ghost는 hover시에만 배경 적용
       ghost: fillMode === 'gradient' ? [pal.ghostHoverGradient] : [pal.ghostHoverSolid]
     }
 
     const innerByVariant: Record<Variant, TwStyle[]> = {
       standard: [tw`bg-transparent w-full h-full [border-radius:inherit]`],
-      outline: [
-        tw`bg-white transition-colors duration-300 ease-out border w-full h-full [border-radius:inherit]`,
-        pal.textMain,
-        pal.outlineBorder,
-        tw`hover:(bg-transparent text-white)`
-      ],
+      outline:
+        color === 'gray'
+          ? [tw`bg-transparent text-white w-full h-full [border-radius:inherit]`]
+          : [
+              tw`bg-white transition-colors duration-300 ease-out border w-full h-full [border-radius:inherit]`,
+              pal.textMain,
+              pal.outlineBorder,
+              tw`hover:(bg-transparent text-white)`
+            ],
       ghost: [
         tw`bg-transparent transition-colors duration-300 ease-out w-full h-full [border-radius:inherit]`,
         pal.textMain,

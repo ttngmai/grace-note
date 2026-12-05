@@ -13,12 +13,13 @@ import {
 } from '@tabler/icons-react'
 import Button from '../common/Button'
 import { formatTime } from '@renderer/utils/timeFormat'
-import { isPlaylistModeAtom, playingAtom } from '@renderer/store'
+import { playingAtom } from '@renderer/store'
 
 type HymnPlayerProps = {
   url: string
   playbackRate: number
   autoPlay?: boolean
+  replayKey?: number
   onEnded?: () => void
   onProgress?: (state: OnProgressProps) => void
   onRepeatChange?: (repeat: boolean) => void
@@ -28,6 +29,7 @@ export default function HymnPlayer({
   url,
   playbackRate,
   autoPlay = false,
+  replayKey = 0,
   onEnded,
   onProgress,
   onRepeatChange
@@ -42,9 +44,6 @@ export default function HymnPlayer({
   const [volume, setVolume] = useState<number>(0.5)
   const [progressInterval, setProgressInterval] = useState<number>(100)
   const [repeat, setRepeat] = useState<boolean>(false)
-
-  // 플레이리스트 관련 상태
-  const [isPlaylistMode, setIsPlaylistMode] = useAtom(isPlaylistModeAtom)
 
   // remember states across seek
   const wasPlayingRef = useRef<boolean>(false)
@@ -146,13 +145,15 @@ export default function HymnPlayer({
     setCurrentTime(0)
   }, [url])
 
-  // 플레이리스트 모드가 활성화될 때 반복 재생 끄기
+  const replayKeyRef = useRef(replayKey)
   useEffect(() => {
-    if (isPlaylistMode && repeat) {
-      setRepeat(false)
-      onRepeatChange?.(false)
-    }
-  }, [isPlaylistMode, repeat, onRepeatChange])
+    if (replayKey === replayKeyRef.current) return
+    replayKeyRef.current = replayKey
+    setCurrentTime(0)
+    playerRef.current?.seekTo(0, 'seconds')
+    const timer = setTimeout(() => setPlaying(true), 0)
+    return () => clearTimeout(timer)
+  }, [replayKey, setPlaying])
 
   useEffect(() => {
     setProgressInterval(playbackRate < 3 ? 200 : 100)
@@ -243,10 +244,6 @@ export default function HymnPlayer({
             <Button
               type="button"
               onClick={() => {
-                if (!repeat && isPlaylistMode) {
-                  // 반복 재생을 켤 때 플레이리스트 모드 끄기
-                  setIsPlaylistMode(false)
-                }
                 setRepeat((r) => !r)
                 onRepeatChange?.(!repeat)
               }}
@@ -254,9 +251,7 @@ export default function HymnPlayer({
               size="icon"
               aria-pressed={repeat}
               aria-label={repeat ? 'Repeat enabled' : 'Repeat disabled'}
-              title={`반복재생 (${repeat ? '켜짐' : '꺼짐'})`}
-              className={isPlaylistMode ? 'opacity-50' : ''}
-              disabled={isPlaylistMode}
+              title={`한 곡 반복 (${repeat ? '켜짐' : '꺼짐'})`}
             >
               {repeat ? <IconRepeat size={22} /> : <IconRepeatOff size={22} />}
             </Button>
