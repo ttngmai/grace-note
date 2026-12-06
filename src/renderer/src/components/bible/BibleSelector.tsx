@@ -171,6 +171,9 @@ export default function BibleSelector(): JSX.Element {
     setOpenBookSelector(false)
   }
 
+  const testamentListBackground =
+    selectedBible.book != null && selectedBible.book <= 39 ? 'bg-green-100' : 'bg-red-100'
+
   return (
     <div className="flex items-center gap-6pxr">
       <div className="flex items-center gap-1pxr">
@@ -275,7 +278,10 @@ export default function BibleSelector(): JSX.Element {
                     </li>
                   ))}
                 </ul>
-                <ul ref={chapterListRef} className="w-68pxr h-full overflow-y-auto border-x">
+                <ul
+                  ref={chapterListRef}
+                  className={`w-68pxr h-full overflow-y-auto border-x ${testamentListBackground}`}
+                >
                   {BIBLE_COUNT_INFO.filter((el) => el.book === selectedBible.book).map((el) => (
                     <li
                       key={el.chapter}
@@ -296,7 +302,10 @@ export default function BibleSelector(): JSX.Element {
                     </li>
                   ))}
                 </ul>
-                <ul ref={verseListRef} className="w-68pxr h-full overflow-y-auto">
+                <ul
+                  ref={verseListRef}
+                  className={`w-68pxr h-full overflow-y-auto ${testamentListBackground}`}
+                >
                   {Array.from({ length: lastVerse }).map((_, index) => (
                     <li
                       key={index + 1}
