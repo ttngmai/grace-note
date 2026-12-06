@@ -1,7 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { HYMN_CATEGORY_INDEX } from '@shared/hymnCategoryIndex'
 import { useAtom, useAtomValue, useSetAtom } from 'jotai'
-import { hymnAtom, hymnPageViewModeAtom, hymnViewerAtom, scoreViewModeAtom } from '@renderer/store'
+import {
+  hymnAtom,
+  hymnIndexOpenMapAtom,
+  hymnPageViewModeAtom,
+  hymnViewerAtom,
+  scoreViewModeAtom
+} from '@renderer/store'
 import tw, { css } from 'twin.macro'
 import { RuleSet } from 'styled-components'
 import { isLight } from '@renderer/utils/contrastColor'
@@ -46,8 +52,8 @@ export default function HymnIndexViewer(): JSX.Element {
   const setScoreViewMode = useSetAtom(scoreViewModeAtom)
   const settings = useAtomValue(hymnViewerAtom)
   const { addHymnByNumber, isInPlaylist } = useHymnPlaylist()
-
-  const [openMap, setOpenMap] = useState<Record<string, boolean>>({})
+  const [openMap, setOpenMap] = useAtom(hymnIndexOpenMapAtom)
+  const selectedRowRef = useRef<HTMLDivElement>(null)
 
   const selectedHymnCategoryLabels = useMemo(() => {
     const num = hymn?.hymn_number
@@ -60,11 +66,28 @@ export default function HymnIndexViewer(): JSX.Element {
   }, [hymn?.hymn_number])
 
   const toggleOpen = (label: string): void => {
-    setOpenMap((prev) => ({
-      ...prev,
-      [label]: !prev[label]
-    }))
+    setOpenMap({
+      ...openMap,
+      [label]: !openMap[label]
+    })
   }
+
+  useEffect(() => {
+    const hymnNumber = hymn?.hymn_number
+    if (!hymnNumber) return
+    const labels = findCategoryLabelsForHymn(
+      HYMN_CATEGORY_INDEX as unknown as readonly HymnNode[],
+      String(hymnNumber)
+    )
+    if (!labels || labels.every((label) => openMap[label])) return
+    const nextOpenMap = { ...openMap }
+    for (const label of labels) nextOpenMap[label] = true
+    setOpenMap(nextOpenMap)
+  }, [hymn?.hymn_number])
+
+  useEffect(() => {
+    selectedRowRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [hymn?.hymn_number, openMap])
 
   const handleHymnClick = async (hymnNumber: string): Promise<void> => {
     const result = await window.context.findHymn(hymnNumber)
@@ -75,11 +98,8 @@ export default function HymnIndexViewer(): JSX.Element {
       setHymn(selectedHymn)
       setHymnPageViewModeAtom('score')
 
-      // 교독문(701~837)은 가사 모드로만 보기
       if (hymnNum >= 701 && hymnNum <= 837) {
         setScoreViewMode('textMode')
-      } else {
-        setScoreViewMode('imageMode') // 찬송가 클릭 시 자동으로 imageMode로 전환
       }
     }
   }
@@ -203,6 +223,7 @@ export default function HymnIndexViewer(): JSX.Element {
     if (node.type === 'hymn') {
       return (
         <div
+          ref={selectedHymnNumber === node.hymnNumber ? selectedRowRef : undefined}
           className="flex items-center gap-4pxr py-2pxr"
           onClick={() => handleHymnClick(node.hymnNumber)}
         >

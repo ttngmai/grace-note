@@ -26,13 +26,7 @@ import {
   IconTrash
 } from '@tabler/icons-react'
 import { Hymn, HymnPlaylistItem } from '@shared/models'
-import {
-  continuousPlayAtom,
-  hymnAtom,
-  playingAtom,
-  playlistRepeatModeAtom,
-  playlistViewerAtom
-} from '@renderer/store'
+import { hymnAtom, playingAtom, playlistRepeatModeAtom, playlistViewerAtom } from '@renderer/store'
 import { isResponsiveReading, parseHymnNumberQuery } from '@renderer/utils/hymnPlaylist'
 import Button from '../common/Button2'
 import tw from 'twin.macro'
@@ -90,7 +84,7 @@ function SortableItem({
       >
         {isCurrent && isPlaying && <IconPlayerPlay size={14} className="shrink-0 text-blue-600" />}
         <span className="truncate">
-          {index + 1}. {item.hymn.hymn_number}. {item.hymn.title}
+          {item.hymn.hymn_number}. {item.hymn.title}
         </span>
       </button>
       <button
@@ -119,7 +113,6 @@ export default function HymnPlaylistViewer(): JSX.Element {
   } = useHymnPlaylist()
   const hymn = useAtomValue(hymnAtom)
   const playing = useAtomValue(playingAtom)
-  const [continuousPlay, setContinuousPlay] = useAtom(continuousPlayAtom)
   const [playlistRepeatMode, setPlaylistRepeatMode] = useAtom(playlistRepeatModeAtom)
   const [playlistViewerSettings] = useAtom(playlistViewerAtom)
 
@@ -220,18 +213,6 @@ export default function HymnPlaylistViewer(): JSX.Element {
         </div>
 
         <div className="flex items-center gap-4pxr min-w-0">
-          <Button
-            type="button"
-            size="sm"
-            variant={continuousPlay ? 'standard' : 'outline'}
-            color={continuousPlay ? 'blue' : 'gray'}
-            aria-pressed={continuousPlay}
-            title="켜면 곡이 끝난 뒤 목록의 다음 곡을 재생합니다."
-            onClick={() => setContinuousPlay(!continuousPlay)}
-            sx={tw`min-w-fit flex-none`}
-          >
-            연속 재생
-          </Button>
           <Button
             type="button"
             onClick={() => setPlaylistRepeatMode(!playlistRepeatMode)}

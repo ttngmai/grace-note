@@ -68,6 +68,16 @@ try {
       })
     },
     openHymnWindow: () => ipcRenderer.invoke('open-hymn-window'),
+    openHymnSearchWindow: () => ipcRenderer.invoke('open-hymn-search-window'),
+    showHymnInHymnWindow: (hymnNumber: string) =>
+      ipcRenderer.invoke('show-hymn-in-hymn-window', hymnNumber),
+    consumePendingHymn: () => ipcRenderer.invoke('consume-pending-hymn'),
+    onOpenHymn: (callback: (hymnNumber: string) => void) => {
+      ipcRenderer.removeAllListeners('open-hymn')
+      ipcRenderer.on('open-hymn', (_event, hymnNumber: string) => {
+        callback(hymnNumber)
+      })
+    },
     openThemeWindow: () => ipcRenderer.invoke('open-theme-window')
   })
 } catch (error) {

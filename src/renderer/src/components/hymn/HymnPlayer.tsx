@@ -159,18 +159,18 @@ export default function HymnPlayer({
     setProgressInterval(playbackRate < 3 ? 200 : 100)
   }, [playbackRate])
 
-  // autoPlay가 true일 때 자동으로 재생 시작
+  // 곡이 바뀌면 자동 재생 설정에 따라 재생하거나 멈춥니다.
   useEffect(() => {
-    if (autoPlay && url) {
-      // 약간의 지연을 두어 오디오 파일이 로드된 후 재생 시작
-      const timer = setTimeout(() => {
-        setPlaying(true)
-      }, 500)
-
-      return () => clearTimeout(timer)
+    if (!url) return
+    if (!autoPlay) {
+      setPlaying(false)
+      return
     }
-    return
-  }, [autoPlay, url])
+    const timer = setTimeout(() => {
+      setPlaying(true)
+    }, 500)
+    return () => clearTimeout(timer)
+  }, [autoPlay, url, setPlaying])
 
   // 반복 상태가 변경될 때 부모 컴포넌트에 알림
   useEffect(() => {

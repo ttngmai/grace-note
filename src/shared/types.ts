@@ -99,7 +99,7 @@ export type FindLexicon = (version: string, code: string) => Promise<Lexicon[]>
 export type FindHymn = (hymnNumber: string) => Promise<Hymn[]>
 
 export type FindKeywordFromHymnParams = {
-  searchTarget: 'title' | 'lyrics'
+  searchTarget: 'title' | 'lyrics' | 'both'
   keywords: string[]
   matchType: 'all' | 'any'
 }

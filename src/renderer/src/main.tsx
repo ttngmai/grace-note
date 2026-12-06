@@ -8,6 +8,7 @@ import { HashRouter, Route, Routes } from 'react-router-dom'
 import { createStore, Provider } from 'jotai'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import HymnPage from './pages/HymnPage'
+import HymnSearchPage from './pages/HymnSearchPage'
 import GlobalContextMenu from './components/common/GlobalContextMenu'
 import LexiconPage from './pages/LexiconPage'
 import BibleVersePage from './pages/BibleVersePage'
@@ -28,6 +29,7 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
           <Routes>
             <Route path="/" Component={MainPage} />
             <Route path="/hymn" Component={HymnPage} />
+            <Route path="/hymn-search" Component={HymnSearchPage} />
             <Route path="/bible-verse" Component={BibleVersePage} />
             <Route path="/lexicon" Component={LexiconPage} />
             <Route path="/theme" Component={ThemePage} />

@@ -1,20 +1,28 @@
-import { hymnAtom, hymnTextSizeAtom, hymnViewerAtom, scoreViewModeAtom } from '@renderer/store'
+import {
+  hymnAtom,
+  hymnScoreZoomAtom,
+  hymnTextSizeAtom,
+  hymnViewerAtom,
+  scoreViewModeAtom
+} from '@renderer/store'
 import { isLight } from '@renderer/utils/contrastColor'
 import { isResponsiveReading } from '@renderer/utils/hymnPlaylist'
-import { useAtomValue } from 'jotai'
-import { useEffect, useState } from 'react'
-import { IconCheck } from '@tabler/icons-react'
+import { useAtom, useAtomValue } from 'jotai'
+import { useEffect, useRef, useState, WheelEvent } from 'react'
 import tw from 'twin.macro'
-import { useHymnPlaylist } from './useHymnPlaylist'
+import ScoreViewModeToggleButton from './ScoreViewModeToggleButton'
+import HymnTextSizeSelector from './HymnTextSizeSelector'
 
 export default function HymnScoreViewer(): JSX.Element {
   const hymn = useAtomValue(hymnAtom)
   const scoreViewMode = useAtomValue(scoreViewModeAtom)
+  const [scoreZoom, setScoreZoom] = useAtom(hymnScoreZoomAtom)
   const textSize = useAtomValue(hymnTextSizeAtom)
   const settings = useAtomValue(hymnViewerAtom)
-  const { addHymn, isInPlaylist } = useHymnPlaylist()
 
   const [hymnSheetPath, setHymnSheetPath] = useState<string>()
+  const scoreFrameRef = useRef<HTMLDivElement>(null)
+  const [contentWidth, setContentWidth] = useState(0)
 
   useEffect(() => {
     if (hymn == null) return
@@ -24,44 +32,100 @@ export default function HymnScoreViewer(): JSX.Element {
     })()
   }, [hymn])
 
-  const canAddToPlaylist = hymn != null && !isResponsiveReading(Number(hymn.hymn_number))
-  const alreadyInPlaylist = hymn != null && isInPlaylist(hymn.hymn_number)
+  useEffect(() => {
+    const frame = scoreFrameRef.current
+    if (frame == null) return
+
+    const measure = (): void => {
+      const style = getComputedStyle(frame)
+      const horizontalPadding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
+      setContentWidth(Math.max(0, frame.clientWidth - horizontalPadding))
+    }
+
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(frame)
+    return () => observer.disconnect()
+  }, [])
+
+  const zoomPercent = Math.round(scoreZoom * 100)
+
+  const changeZoom = (nextZoom: number): void => {
+    const clamped = Math.min(2.5, Math.max(0.5, Math.round(nextZoom * 10) / 10))
+    setScoreZoom(clamped)
+  }
+
+  const handleScoreWheel = (event: WheelEvent<HTMLDivElement>): void => {
+    if (!event.ctrlKey) return
+    event.preventDefault()
+    changeZoom(scoreZoom + (event.deltaY < 0 ? 0.1 : -0.1))
+  }
+
+  const fitWidth = Math.min(800, contentWidth)
+  const zoomedBeyondFit = scoreZoom !== 1 && fitWidth > 0
 
   return (
-    <div className="flex flex-col w-full">
-      {canAddToPlaylist && (
-        <div className="flex justify-end px-16pxr pt-8pxr">
-          {alreadyInPlaylist ? (
-            <span
-              title="이미 플레이리스트에 있습니다."
-              className="inline-flex items-center"
-              style={{ color: settings['hymn'].textColor }}
-            >
-              <IconCheck size={16} />
-            </span>
-          ) : (
+    <div className="flex flex-col w-full h-full min-w-0">
+      <div className="flex items-center justify-between gap-8pxr px-16pxr pt-8pxr">
+        <div className="flex items-center gap-8pxr min-w-0">
+          {hymn != null && !isResponsiveReading(Number(hymn.hymn_number)) && (
+            <ScoreViewModeToggleButton />
+          )}
+          {scoreViewMode === 'textMode' && <HymnTextSizeSelector />}
+        </div>
+        {scoreViewMode === 'imageMode' && (
+          <div
+            className="flex items-center gap-4pxr text-sm"
+            style={{ color: settings['hymn'].textColor }}
+          >
             <button
               type="button"
-              className="text-sm opacity-70 hover:opacity-100"
-              style={{ color: settings['hymn'].textColor }}
-              onClick={() => {
-                if (hymn) addHymn(hymn)
-              }}
+              className="px-6pxr"
+              title="축소"
+              onClick={() => changeZoom(scoreZoom - 0.1)}
             >
-              이 곡 담기
+              −
             </button>
-          )}
-        </div>
-      )}
-      <div className="flex justify-center w-full">
-        {scoreViewMode === 'imageMode' && (
-          <div className="p-16pxr">
-            <img src={hymnSheetPath} className="w-full max-w-800pxr mx-auto object-cover" />
+            <span className="w-48pxr text-center">{zoomPercent}%</span>
+            <button
+              type="button"
+              className="px-6pxr"
+              title="확대"
+              onClick={() => changeZoom(scoreZoom + 0.1)}
+            >
+              +
+            </button>
+            <button
+              type="button"
+              className="px-6pxr"
+              title="화면 너비에 맞추기"
+              onClick={() => changeZoom(1)}
+            >
+              맞춤
+            </button>
           </div>
+        )}
+      </div>
+      <div
+        ref={scoreFrameRef}
+        className="flex-1 w-full min-w-0 min-h-0 overflow-auto p-16pxr"
+        onWheel={handleScoreWheel}
+      >
+        {scoreViewMode === 'imageMode' && (
+          <img
+            src={hymnSheetPath}
+            alt={hymn ? `${hymn.hymn_number}. ${hymn.title}` : '찬송가 악보'}
+            style={
+              zoomedBeyondFit
+                ? { width: `${Math.round(fitWidth * scoreZoom)}px`, maxWidth: 'none' }
+                : { width: '100%', maxWidth: 'min(800px, 100%)' }
+            }
+            className="block h-auto min-w-0 mx-auto object-contain"
+          />
         )}
         {scoreViewMode === 'textMode' && hymn && (
           <div
-            className={`w-fit p-16pxr mx-auto text-[${textSize}px]`}
+            className={`w-fit mx-auto text-[${textSize}px]`}
             style={{ color: settings['hymn'].textColor }}
           >
             <p

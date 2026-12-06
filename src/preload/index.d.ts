@@ -42,6 +42,10 @@ declare global {
       openLexiconWindow: (keyword?: string) => void
       onUpdateLexicalCode: (callback) => void
       openHymnWindow: () => void
+      openHymnSearchWindow: () => void
+      showHymnInHymnWindow: (hymnNumber: string) => Promise<void>
+      consumePendingHymn: () => Promise<string | null>
+      onOpenHymn: (callback: (hymnNumber: string) => void) => void
       openThemeWindow: () => void
     }
   }

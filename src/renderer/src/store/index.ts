@@ -104,17 +104,35 @@ export const scoreViewModeAtom = createPersistentAtom<ScoreViewMode>('scoreViewM
 export const showHymnIndexAtom = createPersistentAtom<boolean>('showHymnIndex', false)
 export const showHymnPlaylistAtom = createPersistentAtom<boolean>('showHymnPlaylist', false)
 export const hymnTextSizeAtom = createPersistentAtom<number>('hymnTextSize', 16)
+export const hymnScoreZoomAtom = createPersistentAtom<number>('hymnScoreZoom', 1)
+export const hymnIndexOpenMapAtom = createPersistentAtom<Record<string, boolean>>(
+  'hymnIndexOpenMap',
+  {}
+)
 export const hymnViewerAtom = createPersistentAtom<Record<string, ViewerSettings>>('hymnViewer', {
   hymnIndex: { backgroundColor: '#fff', textColor: '#000' },
   hymn: { backgroundColor: '#fff', textColor: '#000' }
 })
+const hymnSearchDefaults: FindKeywordFromHymnParams = {
+  searchTarget: 'both',
+  keywords: [],
+  matchType: 'all'
+}
+
+if (!window.electron.store.get('hymnSearchOptionsV2')) {
+  const stored = window.electron.store.get('hymnSearchParams') as
+    | FindKeywordFromHymnParams
+    | undefined
+  window.electron.store.set('hymnSearchParams', {
+    ...hymnSearchDefaults,
+    keywords: Array.isArray(stored?.keywords) ? stored.keywords : []
+  })
+  window.electron.store.set('hymnSearchOptionsV2', true)
+}
+
 export const hymnSearchParamsAtom = createPersistentAtom<FindKeywordFromHymnParams>(
   'hymnSearchParams',
-  {
-    searchTarget: 'lyrics',
-    keywords: [],
-    matchType: 'all'
-  }
+  hymnSearchDefaults
 )
 export const hymnSearchResultAtom = atom<PagedResult<Hymn>>({
   data: [],
@@ -129,8 +147,6 @@ export const hymnPlaylistAtom = createPersistentAtom<HymnPlaylistItem[]>(
   loadHymnPlaylist()
 )
 export const currentPlaylistIndexAtom = createPersistentAtom<number>('currentPlaylistIndex', 0)
-/** 곡이 끝나면 목록의 다음 곡으로 넘어갑니다. 저장 키는 기존 설정을 유지합니다. */
-export const continuousPlayAtom = createPersistentAtom<boolean>('isPlaylistMode', false)
 export const playlistRepeatModeAtom = createPersistentAtom<boolean>('playlistRepeatMode', true)
 export const playingAtom = createPersistentAtom<boolean>('playing', false)
 
