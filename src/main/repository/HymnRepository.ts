@@ -31,21 +31,19 @@ export const findKeywordFromHymn: FindKeywordFromHymn = async ({
       throw new Error('Invalid keywords')
     }
 
-    let targetColumn = ''
-    switch (searchTarget) {
-      case 'title':
-        targetColumn = 'title'
-        break
-      case 'lyrics':
-        targetColumn = 'lyrics'
-        break
-      default:
-        throw new Error('Invalid searchTarget')
+    // both는 단어가 제목이나 가사 중 한쪽에 있으면 일치합니다.
+    const targetColumn = searchTarget === 'title' || searchTarget === 'lyrics' ? searchTarget : null
+    if (searchTarget !== 'title' && searchTarget !== 'lyrics' && searchTarget !== 'both') {
+      throw new Error('Invalid searchTarget')
     }
 
     const conditions = keywords
       .filter((keyword) => keyword.trim() !== '')
-      .map((keyword) => `${targetColumn} LIKE '%${keyword}%'`)
+      .map((keyword) =>
+        targetColumn
+          ? `${targetColumn} LIKE '%${keyword}%'`
+          : `(title LIKE '%${keyword}%' OR lyrics LIKE '%${keyword}%')`
+      )
 
     const whereSQL = matchType === 'any' ? conditions.join(' OR ') : conditions.join(' AND ')
 

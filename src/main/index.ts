@@ -46,7 +46,38 @@ const store = new Store()
 let bibleVerseWindow: BrowserWindow | null = null
 let lexiconWindow: BrowserWindow | null = null
 let hymnWindow: BrowserWindow | null = null
+let hymnSearchWindow: BrowserWindow | null = null
 let themeWindow: BrowserWindow | null = null
+let pendingHymnNumber: string | null = null
+
+function loadRenderer(win: BrowserWindow, hash: string): void {
+  if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
+    win.loadURL(`${process.env['ELECTRON_RENDERER_URL']}/${hash}`)
+  } else {
+    win.loadFile(fileURLToPath(new URL('../renderer/index.html', import.meta.url)), { hash })
+  }
+}
+
+function createHymnWindow(): BrowserWindow {
+  const win = new BrowserWindow({
+    title: '새찬송가',
+    width: 800,
+    height: 670,
+    autoHideMenuBar: true,
+    ...(process.platform === 'linux' ? { icon } : {}),
+    webPreferences: {
+      preload: fileURLToPath(new URL('../preload/index.mjs', import.meta.url)),
+      sandbox: false,
+      contextIsolation: true
+    }
+  })
+
+  loadRenderer(win, '#/hymn')
+  win.on('closed', () => {
+    hymnWindow = null
+  })
+  return win
+}
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -216,9 +247,9 @@ app.whenReady().then(() => {
   ipcMain.handle('findLexicalCodeFromBible', (_, ...args: Parameters<FindLexicalCodeFromBible>) =>
     findLexicalCodeFromBible(...args)
   )
-  ipcMain.handle('findKeywordFromHymn', (_, ...args: Parameters<FindKeywordFromHymn>) =>
-    findKeywordFromHymn(...args)
-  )
+  ipcMain.handle('findKeywordFromHymn', (_, ...args: Parameters<FindKeywordFromHymn>) => {
+    return findKeywordFromHymn(...args)
+  })
   ipcMain.handle('findHymnNumberAndTitle', (_, ...args: Parameters<FindHymnNumberAndTitle>) =>
     findHymnNumberAndTitle(...args)
   )
@@ -328,15 +359,26 @@ ipcMain.on('open-lexicon-window', (_, keyword) => {
 })
 
 ipcMain.handle('open-hymn-window', async () => {
-  if (hymnWindow) {
+  if (hymnWindow && !hymnWindow.isDestroyed()) {
+    hymnWindow.show()
     hymnWindow.focus()
     return
   }
 
-  hymnWindow = new BrowserWindow({
-    title: '새찬송가',
-    width: 800,
-    height: 670,
+  hymnWindow = createHymnWindow()
+})
+
+ipcMain.handle('open-hymn-search-window', async () => {
+  if (hymnSearchWindow && !hymnSearchWindow.isDestroyed()) {
+    hymnSearchWindow.show()
+    hymnSearchWindow.focus()
+    return
+  }
+
+  hymnSearchWindow = new BrowserWindow({
+    title: '찬송가 검색',
+    width: 1100,
+    height: 800,
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
@@ -346,17 +388,29 @@ ipcMain.handle('open-hymn-window', async () => {
     }
   })
 
-  if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-    hymnWindow.loadURL(`${process.env['ELECTRON_RENDERER_URL']}/#/hymn`)
-  } else {
-    hymnWindow.loadFile(fileURLToPath(new URL(`../renderer/index.html`, import.meta.url)), {
-      hash: '#/hymn'
-    })
+  loadRenderer(hymnSearchWindow, '#/hymn-search')
+  hymnSearchWindow.on('closed', () => {
+    hymnSearchWindow = null
+  })
+})
+
+ipcMain.handle('consume-pending-hymn', () => {
+  const hymnNumber = pendingHymnNumber
+  pendingHymnNumber = null
+  return hymnNumber
+})
+
+ipcMain.handle('show-hymn-in-hymn-window', async (_event, hymnNumber: string) => {
+  if (!hymnWindow || hymnWindow.isDestroyed()) {
+    pendingHymnNumber = hymnNumber
+    hymnWindow = createHymnWindow()
+    hymnWindow.show()
+    return
   }
 
-  hymnWindow.on('closed', () => {
-    hymnWindow = null
-  })
+  hymnWindow.show()
+  hymnWindow.focus()
+  hymnWindow.webContents.send('open-hymn', hymnNumber)
 })
 
 ipcMain.handle('open-theme-window', async () => {

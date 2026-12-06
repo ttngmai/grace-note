@@ -1,11 +1,11 @@
 import * as Label from '@radix-ui/react-label'
 import { hymnAtom, hymnPageViewModeAtom, scoreViewModeAtom } from '@renderer/store'
+import { isResponsiveReading } from '@renderer/utils/hymnPlaylist'
 import { useSetAtom, useAtomValue } from 'jotai'
 import Button from '../common/Button2'
-import { IconSearch } from '@tabler/icons-react'
-import { useEffect, useRef, useState } from 'react'
-
-const AUTOCALL_DELAY_MS = 500 // 디바운스 지연 시간
+import { IconChevronLeft, IconChevronRight, IconSearch } from '@tabler/icons-react'
+import { useEffect, useState } from 'react'
+import { Hymn } from '@shared/models'
 
 export default function HymnNumberSearch(): JSX.Element {
   const hymn = useAtomValue(hymnAtom)
@@ -14,83 +14,102 @@ export default function HymnNumberSearch(): JSX.Element {
   const setScoreViewMode = useSetAtom(scoreViewModeAtom)
 
   const [keyword, setKeyword] = useState<string>('')
-  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [errorMessage, setErrorMessage] = useState<string>('')
 
-  const handleSearchHymn = async (): Promise<void> => {
-    const result = await window.context.findHymn(keyword.trim())
-    if (result && result.length > 0) {
-      const hymnNumber = parseInt(keyword.trim())
-      setHymn(result[0])
-      setHymnPageViewModeAtom('score')
-
-      // 교독문(701~837)은 가사 모드로, 일반 찬송가는 악보 모드로 설정
-      if (hymnNumber >= 701 && hymnNumber <= 837) {
-        setScoreViewMode('textMode')
-      } else {
-        setScoreViewMode('imageMode') // 검색 결과가 나오면 자동으로 imageMode로 전환
-      }
+  const openHymn = (selectedHymn: Hymn): void => {
+    setHymn(selectedHymn)
+    setHymnPageViewModeAtom('score')
+    if (isResponsiveReading(Number(selectedHymn.hymn_number))) {
+      setScoreViewMode('textMode')
     }
+    setErrorMessage('')
   }
 
-  const handleEnterKey = (e: React.KeyboardEvent<HTMLInputElement>): void => {
-    if (e.key === 'Enter') {
-      handleSearchHymn()
+  const searchHymn = async (hymnNumber: string): Promise<void> => {
+    const trimmed = hymnNumber.trim()
+    if (!/^\d+$/.test(trimmed) || Number(trimmed) < 1) {
+      setErrorMessage('찬송가 번호를 입력해주세요.')
+      return
     }
+
+    const result = await window.context.findHymn(trimmed)
+    if (!result || result.length === 0) {
+      setErrorMessage('찾을 수 없는 찬송가 번호입니다.')
+      return
+    }
+
+    openHymn(result[0])
   }
 
-  // 찬송가가 변경될 때 검색창 키워드 업데이트
+  const moveHymn = async (offset: number): Promise<void> => {
+    if (hymn == null) return
+    const nextNumber = Number(hymn.hymn_number) + offset
+    if (nextNumber < 1) return
+
+    const result = await window.context.findHymn(String(nextNumber))
+    if (!result || result.length === 0) {
+      setErrorMessage(offset > 0 ? '다음 찬송가가 없습니다.' : '이전 찬송가가 없습니다.')
+      return
+    }
+
+    openHymn(result[0])
+  }
+
   useEffect(() => {
     if (hymn?.hymn_number) {
       setKeyword(hymn.hymn_number)
+      setErrorMessage('')
     }
   }, [hymn?.hymn_number])
 
-  // 자동 검색을 위한 디바운스 효과
-  useEffect(() => {
-    // 이전 타이머가 있으면 취소
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current)
-    }
-
-    // 키워드가 비어있으면 검색하지 않음
-    if (!keyword.trim()) {
-      return
-    }
-
-    // 현재 찬송가 번호와 키워드가 같으면 자동 검색하지 않음 (이미 선택된 찬송가)
-    if (hymn?.hymn_number === keyword.trim()) {
-      return
-    }
-
-    // 디바운스 타이머 설정
-    debounceTimerRef.current = setTimeout(() => {
-      handleSearchHymn()
-    }, AUTOCALL_DELAY_MS)
-
-    // 컴포넌트 언마운트 시 타이머 정리
-    return () => {
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current)
-      }
-    }
-  }, [keyword, hymn?.hymn_number])
+  const currentNumber = hymn ? Number(hymn.hymn_number) : 0
 
   return (
-    <div className="flex items-center shrink-0 w-fit gap-8pxr">
+    <div className="flex items-center shrink-0 w-fit gap-4pxr">
+      <Button
+        type="button"
+        onClick={() => void moveHymn(-1)}
+        size="icon"
+        title="이전 장"
+        disabled={currentNumber <= 1}
+      >
+        <IconChevronLeft size={18} />
+      </Button>
       <input
         type="text"
-        onChange={(e) => setKeyword(e.target.value)}
-        onKeyDown={handleEnterKey}
+        onChange={(event) => {
+          setKeyword(event.target.value)
+          setErrorMessage('')
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') void searchHymn(keyword)
+        }}
         value={keyword}
         id="keyword"
-        className="inline-flex justify-center items-center w-80pxr p-4pxr border-2 border-blue-500 rounded-md text-center"
-      ></input>
+        aria-invalid={errorMessage !== ''}
+        title={errorMessage || '찬송가 번호'}
+        className={`inline-flex justify-center items-center w-80pxr h-32pxr px-4pxr border-2 rounded-md text-center ${
+          errorMessage ? 'border-red-500' : 'border-blue-500'
+        }`}
+      />
       <Label.Root className="font-bold" htmlFor="keyword">
         장
       </Label.Root>
-      <Button type="button" onClick={handleSearchHymn} size="icon">
+      <Button
+        type="button"
+        onClick={() => void moveHymn(1)}
+        size="icon"
+        title="다음 장"
+        disabled={hymn == null}
+      >
+        <IconChevronRight size={18} />
+      </Button>
+      <Button type="button" onClick={() => void searchHymn(keyword)} size="icon" title="번호 찾기">
         <IconSearch size={18} />
       </Button>
+      {errorMessage && (
+        <span className="text-xs text-red-600 whitespace-nowrap">{errorMessage}</span>
+      )}
     </div>
   )
 }

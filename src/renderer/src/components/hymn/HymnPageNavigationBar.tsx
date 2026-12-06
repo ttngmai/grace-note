@@ -5,47 +5,67 @@ import HymnNumberSearch from './HymnNumberSearch'
 import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import {
   hymnAtom,
+  hymnPageViewModeAtom,
   scoreViewModeAtom,
   showHymnIndexAtom,
-  showHymnPlaylistAtom,
-  hymnPlaylistAtom,
-  currentPlaylistIndexAtom,
-  continuousPlayAtom,
-  playlistRepeatModeAtom,
-  playingAtom
+  showHymnPlaylistAtom
 } from '@renderer/store'
 import * as Separator from '@radix-ui/react-separator'
 
-import HymnTextSizeSelector from './HymnTextSizeSelector'
 import tw from 'twin.macro'
-import HymnKeywordSearch from './HymnKeywordSearch'
-import ScoreViewModeToggleButton from './ScoreViewModeToggleButton'
 import Button from '../common/Button2'
 import { IconCheck, IconList, IconListSearch, IconPlus, IconSettings } from '@tabler/icons-react'
+import HymnSearchIcon from '@public/icon/HymnSearchIcon.svg?react'
 import { isResponsiveReading } from '@renderer/utils/hymnPlaylist'
 import { useHymnPlaylist } from './useHymnPlaylist'
 import ModalPortal from '@renderer/utils/ModalPortal'
 import HymnViewerStylesModal from './HymnViewerStylesModal'
+
+let pendingHymnRequest: Promise<string | null> | null = null
+let pendingHymnHandled = false
+
+function loadPendingHymn(): Promise<string | null> {
+  if (!pendingHymnRequest) pendingHymnRequest = window.context.consumePendingHymn()
+  return pendingHymnRequest
+}
 
 export default function HymnPageNavigation(): JSX.Element {
   const hymn = useAtomValue(hymnAtom)
   const setHymn = useSetAtom(hymnAtom)
   const [showHymnIndex, setShowHymnIndex] = useAtom(showHymnIndexAtom)
   const [showHymnPlaylist, setShowHymnPlaylist] = useAtom(showHymnPlaylistAtom)
-  const scoreViewMode = useAtomValue(scoreViewModeAtom)
+  const setScoreViewMode = useSetAtom(scoreViewModeAtom)
+  const setPageMode = useSetAtom(hymnPageViewModeAtom)
   const { addHymn, isInPlaylist } = useHymnPlaylist()
 
-  // 플레이리스트 관련 상태
-  const playlist = useAtomValue(hymnPlaylistAtom)
-  const [currentPlaylistIndex, setCurrentPlaylistIndex] = useAtom(currentPlaylistIndexAtom)
-  const continuousPlay = useAtomValue(continuousPlayAtom)
-  const playlistRepeatMode = useAtomValue(playlistRepeatModeAtom)
-  const setPlaying = useSetAtom(playingAtom)
-  const [replayKey, setReplayKey] = useState<number>(0)
+  const openHymnByNumber = async (hymnNumber: string): Promise<void> => {
+    const result = await window.context.findHymn(hymnNumber)
+    if (!result || result.length === 0) return
+    const selected = result[0]
+    setHymn(selected)
+    setPageMode('score')
+    if (isResponsiveReading(Number(selected.hymn_number))) {
+      setScoreViewMode('textMode')
+    }
+  }
+
+  useEffect(() => {
+    let alive = true
+    void loadPendingHymn().then((hymnNumber) => {
+      if (!alive || !hymnNumber || pendingHymnHandled) return
+      pendingHymnHandled = true
+      void openHymnByNumber(hymnNumber)
+    })
+    window.context.onOpenHymn((hymnNumber) => {
+      void openHymnByNumber(hymnNumber)
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
 
   const [hymnAudioPath, setHymnAudioPath] = useState<string>('')
   const [openStylesModal, setOpenStylesModal] = useState<boolean>(false)
-  const [isRepeatOn, setIsRepeatOn] = useState<boolean>(false)
 
   useEffect(() => {
     if (hymn == null) {
@@ -58,51 +78,6 @@ export default function HymnPageNavigation(): JSX.Element {
     })()
   }, [hymn])
 
-  const handleHymnEnded = async (): Promise<void> => {
-    if (hymn == null) return
-
-    // 한 곡 반복이 켜져 있으면 다음 곡으로 넘어가지 않음
-    if (isRepeatOn) return
-
-    const currentItem = playlist[currentPlaylistIndex]
-    const continuePlaylist =
-      continuousPlay && currentItem != null && currentItem.hymn.hymn_number === hymn.hymn_number
-
-    if (continuePlaylist) {
-      const isLastSong = currentPlaylistIndex >= playlist.length - 1
-      if (isLastSong && !playlistRepeatMode) {
-        setPlaying(false)
-        return
-      }
-
-      const nextIndex = isLastSong ? 0 : currentPlaylistIndex + 1
-      const nextItem = playlist[nextIndex]
-      if (nextItem) {
-        setCurrentPlaylistIndex(nextIndex)
-        setHymn(nextItem.hymn)
-        if (nextItem.hymn.hymn_number === hymn.hymn_number) {
-          setReplayKey((key) => key + 1)
-        }
-      }
-      return
-    }
-
-    const nextHymnNumber = String(Number(hymn.hymn_number) + 1)
-
-    try {
-      const result = await window.context.findHymn(nextHymnNumber)
-      if (result && result.length > 0) {
-        setHymn(result[0])
-      }
-    } catch (error) {
-      console.log('다음 찬송가를 찾을 수 없습니다:', error)
-    }
-  }
-
-  const handleRepeatChange = (repeat: boolean): void => {
-    setIsRepeatOn(repeat)
-  }
-
   const hymnNumber = hymn ? parseInt(hymn.hymn_number) : 0
   const responsiveReading = isResponsiveReading(hymnNumber)
 
@@ -111,25 +86,6 @@ export default function HymnPageNavigation(): JSX.Element {
       <NavigationBar sx={tw`h-110pxr`}>
         <div className="flex flex-col gap-8pxr h-full">
           <div className="flex items-center">
-            <div className="flex items-center shrink-0 w-fit">
-              <Button
-                type="button"
-                onClick={() => {
-                  setShowHymnIndex(!showHymnIndex)
-                }}
-                title="목차"
-                size="icon"
-              >
-                <IconListSearch size={18} />
-              </Button>
-            </div>
-
-            <Separator.Root
-              className="shrink-0 inline-block data-[orientation=vertical]:h-full data-[orientation=vertical]:w-px mx-12pxr bg-gray-300"
-              decorative
-              orientation="vertical"
-            />
-
             <HymnNumberSearch />
 
             <Separator.Root
@@ -138,24 +94,17 @@ export default function HymnPageNavigation(): JSX.Element {
               orientation="vertical"
             />
 
-            <HymnKeywordSearch />
-          </div>
-
-          <div className="flex">
-            <div className="flex items-center shrink-0 gap-8pxr mt-8pxr">
-              <div className="w-320pxr h-40pxr">
-                <HymnPlayer
-                  url={hymnAudioPath}
-                  playbackRate={1.0}
-                  autoPlay={true}
-                  replayKey={replayKey}
-                  onEnded={handleHymnEnded}
-                  onRepeatChange={handleRepeatChange}
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center shrink-0 gap-8pxr w-fit ml-16pxr">
+            <div className="flex items-center gap-8pxr">
+              <Button
+                type="button"
+                onClick={() => {
+                  setShowHymnIndex(!showHymnIndex)
+                }}
+                title="목차"
+                size="icon"
+              >
+                <IconList size={18} />
+              </Button>
               <Button
                 type="button"
                 onClick={() => setShowHymnPlaylist(!showHymnPlaylist)}
@@ -164,8 +113,25 @@ export default function HymnPageNavigation(): JSX.Element {
                 aria-pressed={showHymnPlaylist}
                 className={showHymnPlaylist ? 'bg-blue-100' : ''}
               >
-                <IconList size={18} />
+                <HymnSearchIcon className="w-18pxr h-18pxr" />
               </Button>
+              <Button
+                type="button"
+                size="icon"
+                title="찬송가 검색"
+                onClick={() => window.context.openHymnSearchWindow()}
+              >
+                <IconListSearch size={18} />
+              </Button>
+            </div>
+          </div>
+
+          <div className="flex items-center mt-8pxr">
+            <div className="w-320pxr h-40pxr shrink-0">
+              <HymnPlayer url={hymnAudioPath} playbackRate={1.0} autoPlay />
+            </div>
+
+            <div className="flex items-center shrink-0 gap-8pxr w-fit ml-16pxr">
               <Button
                 type="button"
                 onClick={() => {
@@ -189,9 +155,12 @@ export default function HymnPageNavigation(): JSX.Element {
                   <IconPlus size={18} />
                 )}
               </Button>
-              {!responsiveReading && <ScoreViewModeToggleButton />}
-              {scoreViewMode === 'textMode' && <HymnTextSizeSelector />}
-              <Button type="button" onClick={() => setOpenStylesModal(true)} size="icon">
+              <Button
+                type="button"
+                size="icon"
+                title="배경·글자 색"
+                onClick={() => setOpenStylesModal(true)}
+              >
                 <IconSettings size={18} />
               </Button>
             </div>
