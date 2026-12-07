@@ -10,13 +10,16 @@ export const PANEL_COLUMNS = 12
 export const LEXICON_EXPLANATION_VERSION = '원어설명'
 export const LEXICON_EXPLANATION_PRIMARY_DB = '원어설명1'
 export const LEXICON_EXPLANATION_SECONDARY_VERSION = '원어설명2'
+export const LEXICON_EXPLANATION_TERTIARY_DB = '원어설명3'
 export const LEXICON_EXPLANATION_SOURCES = [
+  LEXICON_EXPLANATION_PRIMARY_DB,
   LEXICON_EXPLANATION_SECONDARY_VERSION,
-  LEXICON_EXPLANATION_PRIMARY_DB
+  LEXICON_EXPLANATION_TERTIARY_DB
 ] as const
 
 export const isLexiconExplanationVersion = (version: string): boolean =>
-  version === LEXICON_EXPLANATION_VERSION || version === LEXICON_EXPLANATION_SECONDARY_VERSION
+  version === LEXICON_EXPLANATION_VERSION ||
+  LEXICON_EXPLANATION_SOURCES.some((source) => source === version)
 
 export const CODED_BIBLE_VERSIONS = ['개역개정S', '개역한글S'] as const
 
