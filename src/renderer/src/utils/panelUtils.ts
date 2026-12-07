@@ -1,5 +1,5 @@
 import {
-  LEXICON_EXPLANATION_SECONDARY_VERSION,
+  LEXICON_EXPLANATION_SOURCES,
   LEXICON_EXPLANATION_VERSION,
   MAX_PANELS,
   PANEL_COLUMNS
@@ -20,10 +20,9 @@ export function migratePanelGridCategories(grid: PanelGrid): PanelGrid {
 
   for (const [id, setting] of Object.entries(settings)) {
     const category = LEGACY_PANEL_CATEGORIES[setting.category]
-    const version =
-      setting.version === LEXICON_EXPLANATION_SECONDARY_VERSION
-        ? LEXICON_EXPLANATION_VERSION
-        : undefined
+    const version = LEXICON_EXPLANATION_SOURCES.some((source) => source === setting.version)
+      ? LEXICON_EXPLANATION_VERSION
+      : undefined
     if (!category && !version) continue
     settings[id] = {
       ...setting,
