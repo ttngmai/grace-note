@@ -8,7 +8,7 @@ export default function PanelFontSizeControl(): JSX.Element {
     <Popover.Root>
       <Popover.Trigger asChild>
         <Button type="button" title="글자 크기" size="icon">
-          <span className="flex flex-col items-center justify-center text-[10px] leading-none">
+          <span className="flex flex-col items-center justify-center text-[12px] leading-none">
             <span>글자</span>
             <span>크기</span>
           </span>
