@@ -10,7 +10,8 @@ import type {
 import { BIBLE_DICTIONARY_VERSION } from '@shared/constants'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import { useAtomValue } from 'jotai'
-import { useDeferredValue, useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useRef, useState } from 'react'
+import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels'
 import { Virtuoso } from 'react-virtuoso'
 import { css } from 'twin.macro'
 
@@ -55,6 +56,7 @@ export default function BibleDictionaryPanel({
 }: BibleDictionaryPanelProps): JSX.Element {
   const panelTextSize = useAtomValue(panelTextSizeAtom)
   const goToVerse = useSearchBible()
+  const definitionSize = useRef(60)
   const [testament, setTestament] = useState<BibleDictionaryTestament>('old')
   const [keyword, setKeyword] = useState('')
   const [selectedId, setSelectedId] = useState<number | null>(null)
@@ -193,58 +195,70 @@ export default function BibleDictionaryPanel({
               용어를 불러오는 중…
             </p>
           ) : (
-            <>
-              <article className="min-h-0 flex-[3] overflow-y-auto px-3 py-2">
-                <h2 className="break-words text-[1.25em] font-bold">{entry.title}</h2>
-                {(entry.code || entry.pronunciation) && (
-                  <p className="break-words text-[0.9em] opacity-80">
-                    {[
-                      entry.code && (testament === 'old' ? 'H' : 'G') + entry.code,
-                      entry.pronunciation
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
+            <PanelGroup
+              direction="vertical"
+              className="min-h-0 flex-1"
+              onLayout={([size]) => {
+                definitionSize.current = size
+              }}
+            >
+              <Panel defaultSize={definitionSize.current} minSize={20}>
+                <article className="h-full overflow-y-auto px-3 py-2">
+                  <h2 className="break-words text-[1.25em] font-bold">{entry.title}</h2>
+                  {(entry.code || entry.pronunciation) && (
+                    <p className="break-words text-[0.9em] opacity-80">
+                      {[
+                        entry.code && (testament === 'old' ? 'H' : 'G') + entry.code,
+                        entry.pronunciation
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  )}
+                  {entry.synonyms.length > 0 && (
+                    <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[0.9em]">
+                      <h3 className="font-semibold">동의어</h3>
+                      <ul className="m-0 inline-flex list-none flex-wrap gap-x-2 gap-y-1 p-0">
+                        {entry.synonyms.map(({ title, code }) => (
+                          <li key={code}>
+                            {title} <span className="text-xs opacity-75">{code}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  <p className="mt-2 whitespace-pre-wrap break-words leading-relaxed">
+                    {entry.definition || '등록된 해설이 없습니다.'}
                   </p>
-                )}
-                {entry.synonyms.length > 0 && (
-                  <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[0.9em]">
-                    <h3 className="font-semibold">동의어</h3>
-                    <ul className="m-0 inline-flex list-none flex-wrap gap-x-2 gap-y-1 p-0">
-                      {entry.synonyms.map(({ title, code }) => (
-                        <li key={code}>
-                          {title} <span className="text-xs opacity-75">{code}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                <p className="mt-2 whitespace-pre-wrap break-words leading-relaxed">
-                  {entry.definition || '등록된 해설이 없습니다.'}
-                </p>
-              </article>
+                </article>
+              </Panel>
 
-              <section
-                aria-label="성경 용례"
-                className="flex min-h-0 flex-[2] flex-col border-t border-current/20"
-              >
-                <h3 className="shrink-0 px-3 py-1 text-sm font-semibold">
-                  성경 용례 {entry.occurrences.length.toLocaleString()}건
-                </h3>
-                {entry.occurrences.length === 0 ? (
-                  <p className="px-3 py-1 text-sm">등록된 용례가 없습니다.</p>
-                ) : (
-                  <Virtuoso
-                    key={entry.id}
-                    className="min-h-0 flex-1"
-                    data={entry.occurrences}
-                    computeItemKey={(_, occurrence) => occurrence.position}
-                    itemContent={(_, occurrence) => (
-                      <DictionaryOccurrence occurrence={occurrence} goToVerse={goToVerse} />
-                    )}
-                  />
-                )}
-              </section>
-            </>
+              <PanelResizeHandle
+                aria-label="해설과 성경 용례 높이 조정"
+                className="h-3pxr bg-gray-200 hover:bg-blue-400 data-[resize-handle-active=pointer]:bg-blue-400"
+              />
+
+              <Panel defaultSize={100 - definitionSize.current} minSize={20}>
+                <section aria-label="성경 용례" className="flex h-full flex-col">
+                  <h3 className="shrink-0 px-3 py-1 text-sm font-semibold">
+                    성경 용례 {entry.occurrences.length.toLocaleString()}건
+                  </h3>
+                  {entry.occurrences.length === 0 ? (
+                    <p className="px-3 py-1 text-sm">등록된 용례가 없습니다.</p>
+                  ) : (
+                    <Virtuoso
+                      key={entry.id}
+                      className="min-h-0 flex-1"
+                      data={entry.occurrences}
+                      computeItemKey={(_, occurrence) => occurrence.position}
+                      itemContent={(_, occurrence) => (
+                        <DictionaryOccurrence occurrence={occurrence} goToVerse={goToVerse} />
+                      )}
+                    />
+                  )}
+                </section>
+              </Panel>
+            </PanelGroup>
           )}
         </div>
       </div>
