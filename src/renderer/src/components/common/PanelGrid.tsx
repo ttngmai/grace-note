@@ -8,8 +8,7 @@ import {
 import {
   type ImperativePanelGroupHandle,
   PanelGroup,
-  Panel as ResizablePanel,
-  PanelResizeHandle
+  Panel as ResizablePanel
 } from 'react-resizable-panels'
 import {
   closestCenter,
@@ -23,6 +22,7 @@ import {
 } from '@dnd-kit/core'
 import { SortableContext, rectSwappingStrategy } from '@dnd-kit/sortable'
 import Panel from './Panel'
+import ColumnResizeHandle from './ColumnResizeHandle'
 import { swapPanelPositions } from '@renderer/utils/panelUtils'
 import { PanelLayout } from '@shared/types'
 import React, { useLayoutEffect, useRef, useState } from 'react'
@@ -145,7 +145,7 @@ export default function PanelGrid(): JSX.Element {
                   </PanelGroup>
                 </ResizablePanel>
                 {visibleIndex < visibleCols.length - 1 && (
-                  <PanelResizeHandle className="w-3pxr bg-gray-200 hover:bg-blue-400 data-[resize-handle-active=pointer]:bg-blue-400" />
+                  <ColumnResizeHandle groupRef={panelGroupRef} leftIndex={visibleIndex} />
                 )}
               </React.Fragment>
             ))}

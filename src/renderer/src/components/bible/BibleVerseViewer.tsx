@@ -17,8 +17,11 @@ import { fetchBibleVerses } from '@renderer/api/bible'
 import { IconBook, IconSearch } from '@tabler/icons-react'
 import { isLight } from '@renderer/utils/contrastColor'
 import { resolveBibleRange } from '@renderer/utils/bibleRange'
+import { Panel, PanelGroup, type ImperativePanelGroupHandle } from 'react-resizable-panels'
+import ColumnResizeHandle from '../common/ColumnResizeHandle'
 
 export default function BibleVerseViewer(): JSX.Element {
+  const panelGroupRef = useRef<ImperativePanelGroupHandle>(null)
   const keywordMatchedVersesRef = useRef<VirtuosoHandle>(null)
   const fullChaptersWithKeywordRef = useRef<HTMLDivElement>(null)
 
@@ -80,10 +83,16 @@ export default function BibleVerseViewer(): JSX.Element {
   }, [bibleData])
 
   return (
-    <div className={`flex w-full text-[${textSize}px]`}>
-      <div
+    <PanelGroup
+      ref={panelGroupRef}
+      direction="horizontal"
+      className={`h-full w-full text-[${textSize}px]`}
+    >
+      <Panel
+        defaultSize={50}
+        minSize={15}
         css={[
-          tw`flex-1 overflow-hidden`,
+          tw`min-w-0 overflow-hidden`,
           searchRange === 'ALL' && tw`!bg-amber-100`,
           searchRange === 'OT' && tw`!bg-green-100`,
           searchRange === 'NT' && tw`!bg-red-100`
@@ -130,33 +139,36 @@ export default function BibleVerseViewer(): JSX.Element {
             }}
           />
         </div>
-      </div>
-      <div
-        ref={fullChaptersWithKeywordRef}
-        className="flex-1 p-16pxr overflow-y-auto"
-        style={{
-          backgroundColor: settings['fullChaptersWithKeyword'].backgroundColor,
-          color: settings['fullChaptersWithKeyword'].textColor
-        }}
-      >
-        {bibleData
-          ? bibleData.map(({ book, chapter, verse, btext }) => (
-              <FullChaptersWithKeywordItem
-                key={`${book}-${chapter}-${verse}`}
-                verse={verse}
-                btext={btext}
-                keywords={keywords}
-                isLight={isLight(settings['fullChaptersWithKeyword'].backgroundColor)}
-                isHighlighted={
-                  selectedBible?.book === book &&
-                  selectedBible?.chapter === chapter &&
-                  selectedBible?.verse === verse
-                }
-              />
-            ))
-          : ''}
-      </div>
-    </div>
+      </Panel>
+      <ColumnResizeHandle groupRef={panelGroupRef} leftIndex={0} />
+      <Panel defaultSize={50} minSize={15} className="min-w-0">
+        <div
+          ref={fullChaptersWithKeywordRef}
+          className="h-full p-16pxr overflow-y-auto"
+          style={{
+            backgroundColor: settings['fullChaptersWithKeyword'].backgroundColor,
+            color: settings['fullChaptersWithKeyword'].textColor
+          }}
+        >
+          {bibleData
+            ? bibleData.map(({ book, chapter, verse, btext }) => (
+                <FullChaptersWithKeywordItem
+                  key={`${book}-${chapter}-${verse}`}
+                  verse={verse}
+                  btext={btext}
+                  keywords={keywords}
+                  isLight={isLight(settings['fullChaptersWithKeyword'].backgroundColor)}
+                  isHighlighted={
+                    selectedBible?.book === book &&
+                    selectedBible?.chapter === chapter &&
+                    selectedBible?.verse === verse
+                  }
+                />
+              ))
+            : ''}
+        </div>
+      </Panel>
+    </PanelGroup>
   )
 }
 
