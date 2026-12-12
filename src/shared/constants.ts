@@ -7,6 +7,8 @@ export const MAX_PANELS = 24
 export const PANEL_ROWS = 2
 export const PANEL_COLUMNS = 12
 
+export const BIBLE_DICTIONARY_VERSION = '단어설명'
+
 export const LEXICON_EXPLANATION_VERSION = '원어설명'
 export const LEXICON_EXPLANATION_PRIMARY_DB = '원어설명1'
 export const LEXICON_EXPLANATION_SECONDARY_VERSION = '원어설명2'
@@ -47,7 +49,7 @@ export const PANEL_CATEGORIES_AND_VERSIONS: { [key in PanelCategory]: string[] }
     'NIV1984',
     'NAS2020'
   ],
-  [PanelCategory.COMMENTARY]: ['매튜헨리', '성경관주', '풀핏주석'],
+  [PanelCategory.COMMENTARY]: ['매튜헨리', '성경관주', '풀핏주석', BIBLE_DICTIONARY_VERSION],
   [PanelCategory.CODED_BIBLE]: [...CODED_BIBLE_VERSIONS],
   [PanelCategory.LEXICON]: [LEXICON_EXPLANATION_VERSION, '원어분해', ...CODED_BIBLE_VERSIONS],
   [PanelCategory.NONE]: []

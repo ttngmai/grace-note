@@ -94,6 +94,35 @@ export type FindLexicalCodeFromBible = (
   }
 ) => Promise<PagedResult<Bible>>
 
+export type BibleDictionaryTestament = 'old' | 'new'
+
+export type BibleDictionaryTopic = {
+  id: number
+  title: string
+  code: string | null
+}
+
+export type BibleDictionarySynonym = { code: string; title: string }
+
+export type BibleDictionaryOccurrence = {
+  position: number
+  reference: string
+  text: string
+  highlights: number[]
+}
+
+export type BibleDictionaryEntry = BibleDictionaryTopic & {
+  pronunciation: string
+  definition: string
+  synonyms: BibleDictionarySynonym[]
+  occurrences: BibleDictionaryOccurrence[]
+}
+
+export type ListBibleDictionaryTopics = (
+  testament: BibleDictionaryTestament
+) => Promise<BibleDictionaryTopic[]>
+export type FindBibleDictionaryEntry = (topicId: number) => Promise<BibleDictionaryEntry | null>
+
 export type FindLexicon = (version: string, code: string) => Promise<Lexicon[]>
 
 export type FindHymn = (hymnNumber: string) => Promise<Hymn[]>

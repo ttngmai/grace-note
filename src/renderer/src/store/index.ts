@@ -37,7 +37,7 @@ export const columnSizesAtom = createPersistentAtom<number[]>(
   'columnSizes',
   Array.from({ length: PANEL_COLUMNS }, () => 1)
 )
-export const columnSizesResetKeyAtom = atom<string>('columnSizesResetKey')
+export const requestedColumnSizesAtom = atom<number[] | null>(null)
 export const panelTitleSizeAtom = createPersistentAtom<number>('panelTitleSize', 14)
 export const panelTextSizeAtom = createPersistentAtom<number>('panelTextSize', 16)
 export const hasAutoScrolledBasePanelAtom = atom<boolean>(false)

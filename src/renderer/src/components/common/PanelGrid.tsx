@@ -2,10 +2,15 @@ import { useAtom } from 'jotai'
 import {
   columnSelectorAtom,
   columnSizesAtom,
-  columnSizesResetKeyAtom,
+  requestedColumnSizesAtom,
   panelGridAtom
 } from '@renderer/store'
-import { PanelGroup, Panel as ResizablePanel, PanelResizeHandle } from 'react-resizable-panels'
+import {
+  type ImperativePanelGroupHandle,
+  PanelGroup,
+  Panel as ResizablePanel,
+  PanelResizeHandle
+} from 'react-resizable-panels'
 import {
   closestCenter,
   DndContext,
@@ -20,22 +25,28 @@ import { SortableContext, rectSwappingStrategy } from '@dnd-kit/sortable'
 import Panel from './Panel'
 import { swapPanelPositions } from '@renderer/utils/panelUtils'
 import { PanelLayout } from '@shared/types'
-import React, { useState } from 'react'
+import React, { useLayoutEffect, useRef, useState } from 'react'
 import useVisibleCols from '@renderer/hooks/useVisibleCols'
-import { nanoid } from 'nanoid'
 import tw from 'twin.macro'
 
 export default function PanelGrid(): JSX.Element {
   const [panelGrid, setPanelGrid] = useAtom(panelGridAtom)
   const [columnSelectorState, setColumnSelectorState] = useAtom(columnSelectorAtom)
   const [columnSizes, setColumnSizes] = useAtom(columnSizesAtom)
-  const [columnSizesResetKey, setColumnSizesResetKey] = useAtom(columnSizesResetKeyAtom)
+  const [requestedColumnSizes, setRequestedColumnSizes] = useAtom(requestedColumnSizesAtom)
+  const panelGroupRef = useRef<ImperativePanelGroupHandle>(null)
   const { panels, settings } = panelGrid
   const visibleCols = useVisibleCols()
 
   const sensors = useSensors(useSensor(PointerSensor))
   const [activeId, setActiveId] = useState<string | null>(null)
   const [overId, setOverId] = useState<string | null>(null)
+
+  useLayoutEffect(() => {
+    if (!requestedColumnSizes) return
+    panelGroupRef.current?.setLayout(requestedColumnSizes)
+    setRequestedColumnSizes(null)
+  }, [requestedColumnSizes, setRequestedColumnSizes])
 
   const toggleColumn = (index: number): void => {
     setColumnSelectorState({
@@ -100,7 +111,7 @@ export default function PanelGrid(): JSX.Element {
               ))}
           </div>
           <PanelGroup
-            key={columnSizesResetKey}
+            ref={panelGroupRef}
             direction="horizontal"
             onLayout={(sizes) => setColumnSizes(sizes)}
             style={{ gap: '2px' }}
@@ -134,11 +145,7 @@ export default function PanelGrid(): JSX.Element {
                   </PanelGroup>
                 </ResizablePanel>
                 {visibleIndex < visibleCols.length - 1 && (
-                  <PanelResizeHandle
-                    onDragging={(isDragging) => {
-                      !isDragging && setColumnSizesResetKey(nanoid())
-                    }}
-                  />
+                  <PanelResizeHandle className="w-3pxr bg-gray-200 hover:bg-blue-400 data-[resize-handle-active=pointer]:bg-blue-400" />
                 )}
               </React.Fragment>
             ))}

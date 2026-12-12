@@ -2,6 +2,7 @@ import tw from 'twin.macro'
 import { useSortable } from '@dnd-kit/sortable'
 import { IconGripVertical } from '@tabler/icons-react'
 import {
+  BIBLE_DICTIONARY_VERSION,
   isCodedBibleVersion,
   isLexiconExplanationVersion,
   LEXICON_EXPLANATION_VERSION
@@ -11,6 +12,7 @@ import PanelSettingsDropdown from './PanelSettingsDropdown'
 import PanelCategorySelector from './PanelCategorySelector'
 import Button from './Button'
 import BiblePanel from '../bible/BiblePanel'
+import BibleDictionaryPanel from '../commentary/BibleDictionaryPanel'
 import CommentaryPanel from '../commentary/CommentaryPanel'
 import CodedBiblePanel from '../bible/CodedBiblePanel'
 import LexiconPanel from '../lexicon/LexiconPanel'
@@ -62,6 +64,9 @@ const Panel: React.FC<PanelProps> = ({
           />
         )
       case PanelCategory.COMMENTARY:
+        if (version === BIBLE_DICTIONARY_VERSION) {
+          return <BibleDictionaryPanel backgroundColor={backgroundColor} textColor={textColor} />
+        }
         return (
           <CommentaryPanel
             version={version}
