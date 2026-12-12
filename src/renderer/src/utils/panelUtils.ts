@@ -1,4 +1,5 @@
 import {
+  BIBLE_DICTIONARY_VERSION,
   LEXICON_EXPLANATION_SOURCES,
   LEXICON_EXPLANATION_VERSION,
   MAX_PANELS,
@@ -20,9 +21,15 @@ export function migratePanelGridCategories(grid: PanelGrid): PanelGrid {
 
   for (const [id, setting] of Object.entries(settings)) {
     const category = LEGACY_PANEL_CATEGORIES[setting.category]
-    const version = LEXICON_EXPLANATION_SOURCES.some((source) => source === setting.version)
-      ? LEXICON_EXPLANATION_VERSION
-      : undefined
+    let version: string | undefined
+    if (
+      (category ?? setting.category) === PanelCategory.COMMENTARY &&
+      setting.version === '원어 용어사전'
+    ) {
+      version = BIBLE_DICTIONARY_VERSION
+    } else if (LEXICON_EXPLANATION_SOURCES.some((source) => source === setting.version)) {
+      version = LEXICON_EXPLANATION_VERSION
+    }
     if (!category && !version) continue
     settings[id] = {
       ...setting,

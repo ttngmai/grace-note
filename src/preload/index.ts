@@ -5,6 +5,8 @@ import {
   FindHymn,
   FindLexicon,
   FindCommentary,
+  FindBibleDictionaryEntry,
+  ListBibleDictionaryTopics,
   FindKeywordFromBible,
   FindKeywordFromHymn,
   FindThemeById,
@@ -42,6 +44,10 @@ try {
   })
   contextBridge.exposeInMainWorld('context', {
     findBible: (...args: Parameters<FindBible>) => ipcRenderer.invoke('findBible', ...args),
+    listBibleDictionaryTopics: (...args: Parameters<ListBibleDictionaryTopics>) =>
+      ipcRenderer.invoke('listBibleDictionaryTopics', ...args),
+    findBibleDictionaryEntry: (...args: Parameters<FindBibleDictionaryEntry>) =>
+      ipcRenderer.invoke('findBibleDictionaryEntry', ...args),
     findCommentary: (...args: Parameters<FindCommentary>) =>
       ipcRenderer.invoke('findCommentary', ...args),
     findLexicon: (...args: Parameters<FindLexicon>) => ipcRenderer.invoke('findLexicon', ...args),

@@ -5,6 +5,8 @@ import {
   FindHymn,
   FindLexicon,
   FindCommentary,
+  FindBibleDictionaryEntry,
+  ListBibleDictionaryTopics,
   FindKeywordFromBible,
   FindKeywordFromHymn,
   FindThemeById,
@@ -27,6 +29,8 @@ declare global {
     }
     context: {
       findBible: FindBible
+      listBibleDictionaryTopics: ListBibleDictionaryTopics
+      findBibleDictionaryEntry: FindBibleDictionaryEntry
       findCommentary: FindCommentary
       findLexicon: FindLexicon
       findHymn: FindHymn

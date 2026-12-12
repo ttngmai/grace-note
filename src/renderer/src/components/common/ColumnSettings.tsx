@@ -2,11 +2,10 @@ import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import {
   columnSelectorAtom,
   columnSizesAtom,
-  columnSizesResetKeyAtom,
+  requestedColumnSizesAtom,
   panelGridAtom
 } from '@renderer/store'
 import Button from './Button2'
-import { nanoid } from 'nanoid'
 import {
   IconX,
   IconColumns3,
@@ -19,8 +18,8 @@ import { PANEL_COLUMNS } from '@shared/constants'
 
 export default function ColumnSettings(): JSX.Element {
   const [columnSelectorState, setColumnSelectorState] = useAtom(columnSelectorAtom)
-  const [columnSizes, setColumnSizes] = useAtom(columnSizesAtom)
-  const setColumnSizesResetKey = useSetAtom(columnSizesResetKeyAtom)
+  const columnSizes = useAtomValue(columnSizesAtom)
+  const requestColumnSizes = useSetAtom(requestedColumnSizesAtom)
   const panelGrid = useAtomValue(panelGridAtom)
 
   const toggleColumnSelector = (): void => {
@@ -64,8 +63,7 @@ export default function ColumnSettings(): JSX.Element {
       return visibleSelected.includes(key) ? equalSize : value
     })
 
-    setColumnSizes(updatedSizes)
-    setColumnSizesResetKey(() => nanoid())
+    requestColumnSizes(updatedSizes)
   }
 
   return (
