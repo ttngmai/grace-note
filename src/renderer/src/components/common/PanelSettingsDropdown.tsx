@@ -5,6 +5,7 @@ import { TwStyle } from 'twin.macro'
 import { useAtom } from 'jotai'
 import { useState } from 'react'
 import ModalPortal from '@renderer/utils/ModalPortal'
+import PanelFontSizeControl from './PanelFontSizeControl'
 import PanelStylesModal from './PanelStylesModal'
 import { panelGridAtom } from '@renderer/store'
 import { mergePanels, unmergePanel } from '@renderer/utils/panelUtils'
@@ -23,7 +24,8 @@ export default function PanelSettingsDropdown({
   const panel = panelGrid.panels.find((p) => p.id === panelId)
   const settings = panelGrid.settings[panelId]
 
-  const [openStylesModal, setOpenStylesModal] = useState<boolean>(false)
+  const [openStylesModal, setOpenStylesModal] = useState(false)
+  const [openFontSizeModal, setOpenFontSizeModal] = useState(false)
 
   const toggleBasePanel = (id: string): void => {
     const newSettings = Object.fromEntries(
@@ -75,49 +77,33 @@ export default function PanelSettingsDropdown({
         <DropdownMenu.Portal>
           <DropdownMenu.Content
             align="start"
-            sideOffset={5}
-            className="w-120pxr border border-gray-300 bg-white rounded-md shadow-sm"
+            sideOffset={0}
+            className="w-max border border-gray-300 bg-white rounded-md shadow-sm"
           >
-            <DropdownMenu.Item
-              onSelect={() => {
-                toggleBasePanel(panelId)
-              }}
-              className={dropdownMenuItemStyle}
-            >
-              {!settings.isBase ? '기준으로 지정' : '기준 지정 해제'}
-            </DropdownMenu.Item>
-            <DropdownMenu.Item
-              onSelect={() => {
-                setOpenStylesModal(true)
-              }}
-              className={dropdownMenuItemStyle}
-            >
-              배경·글자 색
-            </DropdownMenu.Item>
+            <PanelSettingsMenuItem
+              label={settings.isBase ? '기준 지정 해제' : '기준으로 지정'}
+              onSelect={() => toggleBasePanel(panelId)}
+            />
+            <PanelSettingsMenuItem label="배경·글자 색" onSelect={() => setOpenStylesModal(true)} />
+            <PanelSettingsMenuItem
+              label="글자 크기 (공통)"
+              onSelect={() => setOpenFontSizeModal(true)}
+            />
             {panel?.state === 'normal' && (
-              <DropdownMenu.Item
-                onSelect={() => {
-                  handleMerge(panelId)
-                }}
-                className={dropdownMenuItemStyle}
-              >
-                합치기
-              </DropdownMenu.Item>
+              <PanelSettingsMenuItem label="합치기" onSelect={() => handleMerge(panelId)} />
             )}
             {panel?.state === 'master' && (
-              <DropdownMenu.Item
-                onSelect={() => {
-                  handleUnmerge(panelId)
-                }}
-                className={dropdownMenuItemStyle}
-              >
-                나누기
-              </DropdownMenu.Item>
+              <PanelSettingsMenuItem label="나누기" onSelect={() => handleUnmerge(panelId)} />
             )}
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
 
+      {openFontSizeModal && (
+        <ModalPortal>
+          <PanelFontSizeControl onClose={() => setOpenFontSizeModal(false)} />
+        </ModalPortal>
+      )}
       {openStylesModal && (
         <ModalPortal>
           <PanelStylesModal panelId={panelId} onClose={() => setOpenStylesModal(false)} />
@@ -127,5 +113,24 @@ export default function PanelSettingsDropdown({
   )
 }
 
-const dropdownMenuItemStyle =
-  'flex items-center gap-4pxr h-32pxr px-8pxr py-4pxr text-[14px] select-none cursor-pointer hover:font-bold hover:text-red-600 data-[highlighted]:font-bold data-[highlighted]:text-red-600'
+function PanelSettingsMenuItem({
+  label,
+  onSelect
+}: {
+  label: string
+  onSelect: () => void
+}): JSX.Element {
+  return (
+    <DropdownMenu.Item
+      onSelect={onSelect}
+      className="flex h-32pxr items-center px-8pxr py-4pxr text-[14px] whitespace-nowrap select-none cursor-pointer hover:font-bold hover:text-red-600 data-[highlighted]:font-bold data-[highlighted]:text-red-600"
+    >
+      <span
+        data-label={label}
+        className="grid before:invisible before:col-start-1 before:row-start-1 before:font-bold before:content-[attr(data-label)]"
+      >
+        <span className="col-start-1 row-start-1">{label}</span>
+      </span>
+    </DropdownMenu.Item>
+  )
+}
