@@ -13,7 +13,7 @@ import { useAtomValue } from 'jotai'
 import { useDeferredValue, useMemo, useRef, useState } from 'react'
 import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels'
 import { Virtuoso } from 'react-virtuoso'
-import { css } from 'twin.macro'
+import tw, { css } from 'twin.macro'
 
 const TESTAMENTS: Array<{ value: BibleDictionaryTestament; label: string }> = [
   { value: 'old', label: '구약' },
@@ -110,7 +110,11 @@ export default function BibleDictionaryPanel({
               key={value}
               type="button"
               aria-pressed={testament === value}
-              className="rounded px-2 py-1 text-sm aria-pressed:bg-blue-700 aria-pressed:text-white"
+              css={[
+                tw`rounded-md border border-solid border-gray-400 bg-white px-2 py-1 text-sm text-gray-900 hover:border-blue-500 hover:bg-blue-50`,
+                testament === value &&
+                  tw`border-transparent bg-gradient-to-r from-blue-500 via-blue-600 to-blue-700 text-white shadow-lg shadow-blue-500/30 hover:border-transparent hover:from-blue-600 hover:via-blue-700 hover:to-blue-800 hover:shadow-blue-500/40`
+              ]}
               onClick={() => selectTestament(value)}
             >
               {label}

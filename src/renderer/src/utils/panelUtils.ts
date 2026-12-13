@@ -80,6 +80,30 @@ export function createInitialPanelGrid(): PanelGrid {
   return { panels, settings }
 }
 
+export function expandPanelGrid(grid: PanelGrid): PanelGrid {
+  if (grid.panels.length >= MAX_PANELS) return grid
+
+  const existingSlots = new Set(grid.panels.map(({ row, col }) => row * PANEL_COLUMNS + col))
+  const usedIds = new Set([...Object.keys(grid.settings), ...grid.panels.map(({ id }) => id)])
+  const defaults = createInitialPanelGrid()
+  const panels = [...grid.panels]
+  const settings = { ...grid.settings }
+  let nextId = 0
+
+  for (const panel of defaults.panels) {
+    if (existingSlots.has(panel.row * PANEL_COLUMNS + panel.col)) continue
+
+    while (usedIds.has(`panel-${nextId}`)) nextId++
+    const id = `panel-${nextId++}`
+    usedIds.add(id)
+
+    panels.push({ ...panel, id, state: 'hidden' })
+    settings[id] = { ...defaults.settings[panel.id], id, isBase: false }
+  }
+
+  return { panels, settings }
+}
+
 export function swapPanelPositions(panels: PanelLayout[], id1: string, id2: string): PanelLayout[] {
   const p1 = panels.find((p) => p.id === id1)
   const p2 = panels.find((p) => p.id === id2)

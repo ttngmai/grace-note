@@ -105,13 +105,19 @@ export function handleVersionChange(): void {
   if (lastVersion !== currentVersion) {
     console.log(`버전 변경 감지됨: ${lastVersion} → ${currentVersion}`)
 
+    const panelGrid = store.get('panelGrid')
+    const columnSizes = store.get('columnSizes')
     const configPath = path.join(app.getPath('userData'), 'config.json')
     if (fs.existsSync(configPath)) {
       fs.unlinkSync(configPath)
       console.log('이전 config.json 삭제됨')
     }
 
-    store.set('lastVersion', currentVersion)
+    store.set({
+      lastVersion: currentVersion,
+      ...(panelGrid !== undefined ? { panelGrid } : {}),
+      ...(columnSizes !== undefined ? { columnSizes } : {})
+    })
   }
 }
 
