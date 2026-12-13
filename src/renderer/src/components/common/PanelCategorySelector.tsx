@@ -44,7 +44,7 @@ export default function PanelCategorySelector({
 
       <DropdownMenu.Portal>
         <DropdownMenu.Content
-          sideOffset={5}
+          sideOffset={0}
           className="w-100pxr border border-gray-300 bg-white rounded-md shadow-sm"
         >
           <DropdownMenu.Sub>
