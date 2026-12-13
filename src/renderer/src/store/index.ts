@@ -134,6 +134,18 @@ export const hymnSearchParamsAtom = createPersistentAtom<FindKeywordFromHymnPara
   'hymnSearchParams',
   hymnSearchDefaults
 )
+export const hymnSearchViewModeAtom = createPersistentAtom<'paged' | 'infinite'>(
+  'hymnSearchViewMode',
+  'paged'
+)
+export const hymnSearchStylesAtom = createPersistentAtom<Record<'list' | 'lyrics', ViewerSettings>>(
+  'hymnSearchStyles',
+  {
+    list: { backgroundColor: '#ffffff', textColor: '#111827' },
+    lyrics: { backgroundColor: '#ffffff', textColor: '#111827' }
+  }
+)
+
 export const hymnSearchResultAtom = atom<PagedResult<Hymn>>({
   data: [],
   totalCount: 0,

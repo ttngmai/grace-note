@@ -35,6 +35,7 @@ export default function HymnPlayer({
   onRepeatChange
 }: HymnPlayerProps): JSX.Element {
   const playerRef = useRef<ReactPlayer>(null)
+  const autoPlayTimerRef = useRef<ReturnType<typeof setTimeout>>()
 
   const [playing, setPlaying] = useAtom(playingAtom)
   const [currentTime, setCurrentTime] = useState<number>(0)
@@ -131,11 +132,14 @@ export default function HymnPlayer({
   }
 
   const handleEnded = (): void => {
-    if (repeat) {
+    clearTimeout(autoPlayTimerRef.current)
+    if (repeat && !onEnded) {
       // 반복 모드: 자동으로 처음부터 재생
       restartFromBeginning()
     } else {
-      // 반복 모드가 아닐 때: 정지하고 부모 컴포넌트에 알림 (다음 찬송가로 넘어감)
+      // A canplay event from a seek near the end can restart the audio before ended fires.
+      const media = playerRef.current?.getInternalPlayer()
+      if (media instanceof HTMLMediaElement) media.pause()
       setPlaying(false)
       onEnded?.()
     }
@@ -169,6 +173,7 @@ export default function HymnPlayer({
     const timer = setTimeout(() => {
       setPlaying(true)
     }, 500)
+    autoPlayTimerRef.current = timer
     return () => clearTimeout(timer)
   }, [autoPlay, url, setPlaying])
 

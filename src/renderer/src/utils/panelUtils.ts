@@ -7,6 +7,15 @@ import {
 } from '@shared/constants'
 import { PanelCategory, PanelGrid, PanelLayout, PanelSettings } from '@shared/types'
 
+export const DEFAULT_PANEL_ACCENT_COLORS = {
+  accent1Color: '#ff2056',
+  accent2Color: '#155dfc'
+}
+
+export function supportsPanelAccentColors(category: PanelCategory): boolean {
+  return category === PanelCategory.COMMENTARY || category === PanelCategory.LEXICON
+}
+
 const LEGACY_PANEL_CATEGORIES: Record<string, PanelCategory> = {
   주석: PanelCategory.COMMENTARY,
   코드역본: PanelCategory.CODED_BIBLE,

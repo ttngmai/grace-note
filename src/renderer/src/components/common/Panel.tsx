@@ -8,6 +8,7 @@ import {
   LEXICON_EXPLANATION_VERSION
 } from '@shared/constants'
 import { PanelCategory, PanelLayout, PanelSettings } from '@shared/types'
+import { DEFAULT_PANEL_ACCENT_COLORS, supportsPanelAccentColors } from '@renderer/utils/panelUtils'
 import PanelSettingsDropdown from './PanelSettingsDropdown'
 import PanelCategorySelector from './PanelCategorySelector'
 import Button from './Button'
@@ -48,8 +49,11 @@ const Panel: React.FC<PanelProps> = ({
       }
     : useSortable({ id })
 
-  const style: React.CSSProperties = {
-    zIndex: transform ? 9999 : 'auto'
+  const accentColors = supportsPanelAccentColors(category) ? setting : DEFAULT_PANEL_ACCENT_COLORS
+  const style: React.CSSProperties & { '--panel-accent-1': string; '--panel-accent-2': string } = {
+    zIndex: transform ? 9999 : 'auto',
+    '--panel-accent-1': accentColors.accent1Color ?? DEFAULT_PANEL_ACCENT_COLORS.accent1Color,
+    '--panel-accent-2': accentColors.accent2Color ?? DEFAULT_PANEL_ACCENT_COLORS.accent2Color
   }
 
   const renderPanel = (): JSX.Element => {

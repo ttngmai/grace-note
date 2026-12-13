@@ -78,11 +78,11 @@
 }
 
 .panel-rich-text .text-accent-1 {
-  color: #ff2056;
+  color: var(--panel-accent-1);
 }
 
 .panel-rich-text .text-accent-2 {
-  color: #155dfc;
+  color: var(--panel-accent-2);
 }
 
 .panel-rich-text .text-accent-3 {

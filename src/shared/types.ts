@@ -41,6 +41,8 @@ export type PanelSettings = {
   version: string
   backgroundColor: string
   textColor: string
+  accent1Color?: string
+  accent2Color?: string
 }
 
 export type PanelGrid = {

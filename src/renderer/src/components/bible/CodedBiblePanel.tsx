@@ -217,7 +217,10 @@ const parseRawText = (
             e.preventDefault()
             onCodeClick(code)
           }}
-          css={[tw`px-[0.2em] cursor-pointer`, isLight ? tw`text-blue-600` : tw`text-white`]}
+          css={[
+            tw`px-[0.2em] cursor-pointer hover:underline`,
+            isLight ? tw`text-blue-600` : tw`text-white`
+          ]}
         >
           {code}
         </a>
@@ -265,7 +268,10 @@ const parseRawTextForLexicon = (
             e.preventDefault()
             onCodeClick(code)
           }}
-          css={[tw`px-[0.2em] cursor-pointer`, isLight ? tw`text-blue-600` : tw`text-white`]}
+          css={[
+            tw`px-[0.2em] cursor-pointer hover:underline`,
+            isLight ? tw`text-blue-600` : tw`text-white`
+          ]}
         >
           {code}
         </a>

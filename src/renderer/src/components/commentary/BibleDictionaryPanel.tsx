@@ -27,15 +27,7 @@ const panelLayout = css`
     width: clamp(9rem, 34%, 16rem);
   }
 
-  .dictionary-list-toggle {
-    display: none;
-  }
-
   @container (max-width: 25rem) {
-    .dictionary-list-toggle {
-      display: inline-block;
-    }
-
     .dictionary-topics {
       width: 100%;
       border-right: 0;
@@ -93,8 +85,8 @@ export default function BibleDictionaryPanel({
   const entry = entryQuery.data
 
   function selectTestament(value: BibleDictionaryTestament): void {
-    if (testament === value) return
     setTestament(value)
+    setKeyword('')
     setSelectedId(null)
     setShowList(true)
   }
@@ -136,16 +128,6 @@ export default function BibleDictionaryPanel({
             setShowList(true)
           }}
         />
-        {selectedId !== null && (
-          <button
-            type="button"
-            className="dictionary-list-toggle rounded border border-current/30 px-2 py-1 text-sm"
-            aria-pressed={showList}
-            onClick={() => setShowList(!showList)}
-          >
-            용어 목록
-          </button>
-        )}
       </div>
 
       <div className="flex min-h-0 flex-1" data-show-list={showList}>
@@ -296,12 +278,12 @@ function DictionaryOccurrence({
         <button
           type="button"
           onClick={() => goToVerse(verse.book, verse.chapter, verse.verse)}
-          className="mr-2 font-semibold underline underline-offset-2"
+          className="mr-2 font-semibold text-accent-1 underline-offset-2 hover:underline"
         >
           {reference}
         </button>
       ) : (
-        <span className="mr-2 font-semibold">{reference}</span>
+        <span className="mr-2 font-semibold text-accent-1">{reference}</span>
       )}
       {parts}
     </div>

@@ -6,6 +6,7 @@ import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import {
   hymnAtom,
   hymnPageViewModeAtom,
+  playlistRepeatModeAtom,
   scoreViewModeAtom,
   showHymnIndexAtom,
   showHymnPlaylistAtom
@@ -36,7 +37,8 @@ export default function HymnPageNavigation(): JSX.Element {
   const [showHymnPlaylist, setShowHymnPlaylist] = useAtom(showHymnPlaylistAtom)
   const setScoreViewMode = useSetAtom(scoreViewModeAtom)
   const setPageMode = useSetAtom(hymnPageViewModeAtom)
-  const { addHymn, isInPlaylist } = useHymnPlaylist()
+  const playlistRepeatMode = useAtomValue(playlistRepeatModeAtom)
+  const { addHymn, isInPlaylist, playlist, currentIndex, playAt } = useHymnPlaylist()
 
   const openHymnByNumber = async (hymnNumber: string): Promise<void> => {
     const result = await window.context.findHymn(hymnNumber)
@@ -64,19 +66,36 @@ export default function HymnPageNavigation(): JSX.Element {
     }
   }, [])
 
-  const [hymnAudioPath, setHymnAudioPath] = useState<string>('')
+  const [audio, setAudio] = useState<{ hymnNumber: string; url: string } | null>(null)
+  const [replayKey, setReplayKey] = useState(0)
   const [openStylesModal, setOpenStylesModal] = useState<boolean>(false)
+  const selectedHymnNumber = hymn?.hymn_number
+  const hymnAudioPath = audio && audio.hymnNumber === selectedHymnNumber ? audio.url : ''
 
   useEffect(() => {
-    if (hymn == null) {
-      return
+    if (!selectedHymnNumber) return
+    let active = true
+    void window.context.getAudioFilePath(`hymn/${selectedHymnNumber}.mp3`).then((url) => {
+      if (active) setAudio({ hymnNumber: selectedHymnNumber, url })
+    })
+    return () => {
+      active = false
     }
+  }, [selectedHymnNumber])
 
-    ;(async (): Promise<void> => {
-      const hymnAudioPath = await window.context.getAudioFilePath(`hymn/${hymn.hymn_number}.mp3`)
-      setHymnAudioPath(hymnAudioPath || '')
-    })()
-  }, [hymn])
+  const shouldRepeatPlaylist =
+    playlistRepeatMode &&
+    !!hymnAudioPath &&
+    playlist[currentIndex]?.hymn.hymn_number === selectedHymnNumber
+
+  const handleHymnEnded = (): void => {
+    const nextIndex = (currentIndex + 1) % playlist.length
+    if (nextIndex === currentIndex) {
+      setReplayKey((key) => key + 1)
+    } else {
+      playAt(nextIndex)
+    }
+  }
 
   const hymnNumber = hymn ? parseInt(hymn.hymn_number) : 0
   const responsiveReading = isResponsiveReading(hymnNumber)
@@ -128,7 +147,13 @@ export default function HymnPageNavigation(): JSX.Element {
 
           <div className="flex items-center mt-8pxr">
             <div className="w-320pxr h-40pxr shrink-0">
-              <HymnPlayer url={hymnAudioPath} playbackRate={1.0} autoPlay />
+              <HymnPlayer
+                url={hymnAudioPath}
+                playbackRate={1.0}
+                autoPlay
+                replayKey={replayKey}
+                onEnded={shouldRepeatPlaylist ? handleHymnEnded : undefined}
+              />
             </div>
 
             <div className="flex items-center shrink-0 gap-8pxr w-fit ml-16pxr">

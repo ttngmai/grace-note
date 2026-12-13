@@ -37,18 +37,23 @@ export const findKeywordFromHymn: FindKeywordFromHymn = async ({
       throw new Error('Invalid searchTarget')
     }
 
-    const conditions = keywords
-      .filter((keyword) => keyword.trim() !== '')
-      .map((keyword) =>
-        targetColumn
-          ? `${targetColumn} LIKE '%${keyword}%'`
-          : `(title LIKE '%${keyword}%' OR lyrics LIKE '%${keyword}%')`
-      )
+    const searchTerms = keywords.filter((keyword) => keyword.trim() !== '')
+    if (searchTerms.length === 0) throw new Error('Invalid keywords')
+
+    const conditions = searchTerms.map(() =>
+      targetColumn ? `${targetColumn} LIKE ?` : '(title LIKE ? OR lyrics LIKE ?)'
+    )
+    const patterns = searchTerms.flatMap((keyword) => {
+      const pattern = `%${keyword}%`
+      return targetColumn ? [pattern] : [pattern, pattern]
+    })
 
     const whereSQL = matchType === 'any' ? conditions.join(' OR ') : conditions.join(' AND ')
 
     // 전체 개수 조회
-    const countRow = db.prepare(`SELECT COUNT(*) as count FROM Hymn WHERE ${whereSQL}`).get() as {
+    const countRow = db
+      .prepare(`SELECT COUNT(*) as count FROM Hymn WHERE ${whereSQL}`)
+      .get(...patterns) as {
       count: number | string
     }
     const totalCount = Number(countRow.count)
@@ -57,8 +62,8 @@ export const findKeywordFromHymn: FindKeywordFromHymn = async ({
     // 데이터 조회
     const offset = (page - 1) * pageSize
     const data = db
-      .prepare(`SELECT * FROM Hymn WHERE ${whereSQL} LIMIT ${pageSize} OFFSET ${offset}`)
-      .all() as Hymn[]
+      .prepare(`SELECT * FROM Hymn WHERE ${whereSQL} ORDER BY id LIMIT ? OFFSET ?`)
+      .all(...patterns, pageSize, offset) as Hymn[]
 
     return {
       data,
