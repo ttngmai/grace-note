@@ -1,12 +1,17 @@
-import { hymnSearchParamsAtom } from '@renderer/store'
+import { fetchHymns } from '@renderer/api/hymn'
+import Button from '@renderer/components/common/Button2'
+import HymnSearchStylesModal from '@renderer/components/hymn/HymnSearchStylesModal'
+import { LyricsRenderer } from '@renderer/components/hymn/HymnKeywordViewer'
+import { hymnSearchParamsAtom, hymnSearchStylesAtom, hymnSearchViewModeAtom } from '@renderer/store'
+import ModalPortal from '@renderer/utils/ModalPortal'
+import { IconChevronLeft, IconChevronRight, IconSearch, IconSettings } from '@tabler/icons-react'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Hymn } from '@shared/models'
 import { FindKeywordFromHymnParams } from '@shared/types'
-import { useAtom } from 'jotai'
+import { useAtom, useAtomValue } from 'jotai'
 import { useEffect, useRef, useState } from 'react'
+import { Virtuoso } from 'react-virtuoso'
 import tw, { TwStyle } from 'twin.macro'
-import Button from '@renderer/components/common/Button2'
-import { LyricsRenderer } from '@renderer/components/hymn/HymnKeywordViewer'
-import { IconChevronLeft, IconChevronRight, IconSearch } from '@tabler/icons-react'
 
 const FIXED_INPUT_COUNT = 3
 const AUTOCALL_DELAY_MS = 500
@@ -84,71 +89,72 @@ const getKeywordInputStyle = (index: number): TwStyle[] => {
 }
 
 export default function HymnSearchPage(): JSX.Element {
-  const [saved, setSaved] = useAtom(hymnSearchParamsAtom)
+  const [search, setSearch] = useAtom(hymnSearchParamsAtom)
+  const [viewMode, setViewMode] = useAtom(hymnSearchViewModeAtom)
+  const styles = useAtomValue(hymnSearchStylesAtom)
+  const lyricsStyle = {
+    backgroundColor: styles.lyrics.backgroundColor,
+    color: styles.lyrics.textColor
+  }
   const inputRefs = useRef<(HTMLInputElement | null)[]>([])
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const requestSeq = useRef(0)
 
-  const [keywords, setKeywords] = useState(() => normalizeKeywords(saved.keywords))
-  const [searchTarget, setSearchTarget] =
-    useState<FindKeywordFromHymnParams['searchTarget']>('both')
-  const [matchType, setMatchType] = useState<FindKeywordFromHymnParams['matchType']>('all')
-  const [loading, setLoading] = useState(false)
-  const [hymns, setHymns] = useState<Hymn[]>([])
-  const [totalCount, setTotalCount] = useState(0)
-  const [totalPages, setTotalPages] = useState(0)
+  const [keywords, setKeywords] = useState(() => normalizeKeywords(search.keywords))
+  const [searchTarget, setSearchTarget] = useState(search.searchTarget)
+  const [matchType, setMatchType] = useState(search.matchType)
   const [currentPage, setCurrentPage] = useState(1)
   const [pageInput, setPageInput] = useState('1')
-  const [searched, setSearched] = useState(false)
-  const [searchedKeywords, setSearchedKeywords] = useState<string[]>([])
   const [selected, setSelected] = useState<Hymn | null>(null)
+  const [openStyles, setOpenStyles] = useState(false)
 
-  const runSearch = async (
+  const hasSearch = search.keywords.some((keyword) => keyword.trim() !== '')
+  const isInfinite = viewMode === 'infinite'
+  const pagedQuery = useQuery({
+    queryKey: ['hymn-search', 'pages', search, currentPage],
+    queryFn: () => fetchHymns({ ...search, pageParam: currentPage, pageSize: PAGE_SIZE }),
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2] === search ? previous : undefined,
+    staleTime: 60_000,
+    enabled: hasSearch && !isInfinite
+  })
+  const infiniteQuery = useInfiniteQuery({
+    queryKey: ['hymn-search', 'infinite', search],
+    queryFn: ({ pageParam }) => fetchHymns({ ...search, pageParam, pageSize: PAGE_SIZE }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) =>
+      lastPage.currentPage < lastPage.totalPages ? lastPage.currentPage + 1 : undefined,
+    staleTime: 60_000,
+    enabled: hasSearch && isInfinite
+  })
+
+  const result = isInfinite ? infiniteQuery.data?.pages[0] : pagedQuery.data
+  const totalPages = pagedQuery.data?.totalPages ?? 0
+  const loading = hasSearch && (isInfinite ? infiniteQuery.isPending : pagedQuery.isPending)
+  const searchFailed =
+    hasSearch && !result && (isInfinite ? infiniteQuery.isError : pagedQuery.isError)
+  const status = loading
+    ? '검색 중'
+    : searchFailed
+      ? '검색 결과를 불러오지 못했습니다.'
+      : result
+        ? `${result.totalCount.toLocaleString()}개의 검색 결과`
+        : '검색어를 입력하면 결과가 표시됩니다.'
+
+  const submitSearch = (
     nextKeywords: string[],
     nextTarget: FindKeywordFromHymnParams['searchTarget'],
-    nextMatch: FindKeywordFromHymnParams['matchType'],
-    nextPage: number,
-    resetSelection: boolean
-  ): Promise<void> => {
-    const query = normalizeKeywords(nextKeywords).map((keyword) => keyword.trim())
-    if (!query.some((keyword) => keyword !== '')) {
-      requestSeq.current += 1
-      setHymns([])
-      setTotalCount(0)
-      setTotalPages(0)
-      setCurrentPage(1)
-      setSearched(false)
-      setSearchedKeywords([])
-      setSelected(null)
-      setLoading(false)
-      return
-    }
-
-    if (resetSelection) setSelected(null)
-    const seq = ++requestSeq.current
-    const params: FindKeywordFromHymnParams = {
+    nextMatch: FindKeywordFromHymnParams['matchType']
+  ): void => {
+    if (debounceTimerRef.current !== null) clearTimeout(debounceTimerRef.current)
+    debounceTimerRef.current = null
+    setCurrentPage(1)
+    setPageInput('1')
+    setSelected(null)
+    setSearch({
+      keywords: normalizeKeywords(nextKeywords).map((keyword) => keyword.trim()),
       searchTarget: nextTarget,
-      matchType: nextMatch,
-      keywords: query
-    }
-    setSaved(params)
-    setLoading(true)
-    try {
-      const result = await window.context.findKeywordFromHymn({
-        ...params,
-        page: nextPage,
-        pageSize: PAGE_SIZE
-      })
-      if (seq !== requestSeq.current) return
-      setHymns(result.data)
-      setTotalCount(result.totalCount)
-      setTotalPages(result.totalPages)
-      setCurrentPage(result.currentPage)
-      setSearchedKeywords(query)
-      setSearched(true)
-    } finally {
-      if (seq === requestSeq.current) setLoading(false)
-    }
+      matchType: nextMatch
+    })
   }
 
   const scheduleSearch = (
@@ -156,14 +162,13 @@ export default function HymnSearchPage(): JSX.Element {
     nextTarget: FindKeywordFromHymnParams['searchTarget'],
     nextMatch: FindKeywordFromHymnParams['matchType']
   ): void => {
-    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
-    const hasKeyword = nextKeywords.some((keyword) => keyword.trim() !== '')
-    if (!hasKeyword) {
-      void runSearch(nextKeywords, nextTarget, nextMatch, 1, true)
+    if (debounceTimerRef.current !== null) clearTimeout(debounceTimerRef.current)
+    if (!nextKeywords.some((keyword) => keyword.trim() !== '')) {
+      submitSearch(nextKeywords, nextTarget, nextMatch)
       return
     }
     debounceTimerRef.current = setTimeout(() => {
-      void runSearch(nextKeywords, nextTarget, nextMatch, 1, true)
+      submitSearch(nextKeywords, nextTarget, nextMatch)
     }, AUTOCALL_DELAY_MS)
   }
 
@@ -176,8 +181,7 @@ export default function HymnSearchPage(): JSX.Element {
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>, index: number): void => {
     if (event.key === 'Enter') {
-      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
-      void runSearch(keywords, searchTarget, matchType, 1, true)
+      submitSearch(keywords, searchTarget, matchType)
       return
     }
 
@@ -223,8 +227,7 @@ export default function HymnSearchPage(): JSX.Element {
     }
     const nextPage = Math.min(parsed, Math.max(totalPages, 1))
     setPageInput(String(nextPage))
-    if (nextPage === currentPage) return
-    void runSearch(keywords, searchTarget, matchType, nextPage, false)
+    setCurrentPage(nextPage)
   }
 
   useEffect(() => {
@@ -232,9 +235,6 @@ export default function HymnSearchPage(): JSX.Element {
       inputRefs.current[0]?.focus()
       inputRefs.current[0]?.select()
     }, 0)
-    if (keywords.some((keyword) => keyword.trim() !== '')) {
-      scheduleSearch(keywords, searchTarget, matchType)
-    }
     return () => {
       clearTimeout(timer)
       if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
@@ -244,7 +244,7 @@ export default function HymnSearchPage(): JSX.Element {
   return (
     <div className="flex flex-col h-screen bg-white text-gray-900">
       <div className="shrink-0 space-y-8pxr px-16pxr py-12pxr border-b border-gray-200">
-        <div className="flex items-center shrink-0 w-fit gap-8pxr">
+        <div className="flex flex-wrap items-center gap-8pxr">
           {[0, 1, 2].map((index) => (
             <input
               key={index}
@@ -264,11 +264,20 @@ export default function HymnSearchPage(): JSX.Element {
             size="icon"
             title="찾기"
             onClick={() => {
-              if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
-              void runSearch(keywords, searchTarget, matchType, 1, true)
+              submitSearch(keywords, searchTarget, matchType)
             }}
           >
             <IconSearch size={18} />
+          </Button>
+          <Button
+            type="button"
+            size="icon"
+            title="배경·글자 색"
+            aria-label="배경·글자 색"
+            className="ml-auto"
+            onClick={() => setOpenStyles(true)}
+          >
+            <IconSettings size={18} />
           </Button>
         </div>
         <div className="flex flex-wrap gap-4pxr">
@@ -307,118 +316,204 @@ export default function HymnSearchPage(): JSX.Element {
           >
             하나라도 포함
           </OptionButton>
+          <div role="group" aria-label="보기 방식" className="ml-auto flex flex-wrap gap-4pxr">
+            <OptionButton
+              active={!isInfinite}
+              title="페이지로 보기"
+              onClick={() => setViewMode('paged')}
+            >
+              페이징
+            </OptionButton>
+            <OptionButton
+              active={isInfinite}
+              title="무한 스크롤로 보기"
+              onClick={() => setViewMode('infinite')}
+            >
+              무한 스크롤
+            </OptionButton>
+          </div>
         </div>
       </div>
 
-      <div className="flex flex-1 min-h-0">
-        <div className="flex flex-col w-[42%] min-w-0 border-r border-gray-200">
-          <div className="px-16pxr py-8pxr text-xs text-gray-500 shrink-0">
-            {loading && '검색 중'}
-            {!loading && searched && `${totalCount}개의 검색 결과`}
-            {!loading && !searched && '검색어를 입력하면 결과가 표시됩니다.'}
+      {isInfinite ? (
+        <section
+          aria-label="무한 스크롤 결과"
+          className="flex min-h-0 flex-1 flex-col"
+          style={lyricsStyle}
+        >
+          <div
+            className="shrink-0 border-b border-current/20 px-16pxr py-8pxr text-xs opacity-75"
+            role="status"
+          >
+            {status}
           </div>
-          <div className="flex-1 min-h-0 overflow-y-auto">
-            {!loading && searched && hymns.length === 0 && (
-              <p className="px-16pxr py-12pxr text-sm">해당하는 찬송가가 없습니다.</p>
-            )}
-            {hymns.map((hymn) => {
-              const line = matchingLine(hymn, searchedKeywords, searchTarget)
-              const active = selected?.hymn_number === hymn.hymn_number
-              return (
-                <button
-                  key={hymn.hymn_number}
-                  type="button"
-                  className={`block w-full text-left px-16pxr py-8pxr border-b border-gray-100 hover:bg-gray-100 ${
-                    active ? 'bg-blue-50' : ''
-                  }`}
-                  onClick={() => setSelected(hymn)}
-                >
-                  <div className="font-bold truncate">
-                    {highlightText(`${hymn.hymn_number}. ${hymn.title}`, searchedKeywords)}
-                  </div>
-                  {line && (
-                    <div className="text-sm text-gray-600 truncate">
-                      {highlightText(line, searchedKeywords)}
-                    </div>
-                  )}
-                </button>
-              )
-            })}
-          </div>
-          {totalPages > 1 && (
-            <div className="flex shrink-0 min-w-0 items-center justify-between gap-8pxr border-t border-gray-200 px-8pxr py-4pxr">
-              <Button
-                type="button"
-                size="icon"
-                title="이전 페이지"
-                disabled={currentPage <= 1}
-                onClick={() => {
-                  void runSearch(keywords, searchTarget, matchType, currentPage - 1, false)
-                }}
-              >
-                <IconChevronLeft size={18} />
-              </Button>
-              <label className="flex min-w-0 items-center justify-center gap-4pxr text-sm">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  aria-label="페이지 번호"
-                  title="페이지 번호를 입력하고 Enter를 누르세요."
-                  value={pageInput}
-                  onChange={(event) => setPageInput(event.target.value)}
-                  onBlur={() => goToEnteredPage(pageInput)}
-                  onKeyDown={(event) => {
-                    if (event.key !== 'Enter') return
-                    event.preventDefault()
-                    goToEnteredPage(pageInput)
-                  }}
-                  className="w-48pxr h-32pxr px-4pxr border border-gray-300 rounded-md text-center"
-                />
-                <span className="shrink-0">/ {totalPages}</span>
-              </label>
-              <Button
-                type="button"
-                size="icon"
-                title="다음 페이지"
-                disabled={currentPage >= totalPages}
-                onClick={() => {
-                  void runSearch(keywords, searchTarget, matchType, currentPage + 1, false)
-                }}
-              >
-                <IconChevronRight size={18} />
+          {result?.totalCount === 0 && (
+            <p className="p-16pxr text-sm">해당하는 찬송가가 없습니다.</p>
+          )}
+          {infiniteQuery.data && result && result.totalCount > 0 && (
+            <Virtuoso
+              key={JSON.stringify(search)}
+              className="min-h-0 flex-1"
+              data={infiniteQuery.data.pages.flatMap((page) => page.data)}
+              computeItemKey={(_, hymn) => hymn.hymn_number}
+              endReached={() => {
+                if (
+                  infiniteQuery.hasNextPage &&
+                  !infiniteQuery.isFetching &&
+                  !infiniteQuery.isFetchNextPageError
+                ) {
+                  void infiniteQuery.fetchNextPage()
+                }
+              }}
+              itemContent={(index, hymn) => (
+                <div className="px-16pxr">
+                  {index > 0 && <hr className="border-current opacity-20" />}
+                  <HymnResultDetails hymn={hymn} keywords={search.keywords} />
+                </div>
+              )}
+            />
+          )}
+          {infiniteQuery.isFetchingNextPage && (
+            <p className="shrink-0 px-16pxr py-8pxr text-sm" role="status">
+              더 불러오는 중…
+            </p>
+          )}
+          {infiniteQuery.isFetchNextPageError && (
+            <div className="flex shrink-0 items-center gap-8pxr px-16pxr py-8pxr text-sm">
+              다음 결과를 불러오지 못했습니다.
+              <Button type="button" size="sm" onClick={() => void infiniteQuery.fetchNextPage()}>
+                다시 시도
               </Button>
             </div>
           )}
-        </div>
-
-        <div className="flex-1 min-w-0 overflow-y-auto p-16pxr">
-          {selected == null ? (
-            <p className="text-sm text-gray-500">목록에서 찬송가를 선택하면 가사가 표시됩니다.</p>
-          ) : (
-            <div className="space-y-12pxr">
-              <div className="flex items-start justify-between gap-12pxr">
-                <h2 className="font-bold">
-                  {selected.hymn_number}. {selected.title}
-                </h2>
+        </section>
+      ) : (
+        <div className="flex flex-1 min-h-0">
+          <section
+            aria-label="검색 결과 목록"
+            className="flex w-[42%] min-w-0 flex-col border-r border-current/20"
+            style={{ backgroundColor: styles.list.backgroundColor, color: styles.list.textColor }}
+          >
+            <div className="shrink-0 px-16pxr py-8pxr text-xs opacity-75" role="status">
+              {status}
+            </div>
+            <div className="flex-1 min-h-0 overflow-y-auto">
+              {result?.totalCount === 0 && (
+                <p className="px-16pxr py-12pxr text-sm">해당하는 찬송가가 없습니다.</p>
+              )}
+              {pagedQuery.data?.data.map((hymn) => {
+                const line = matchingLine(hymn, search.keywords, search.searchTarget)
+                const active = selected?.hymn_number === hymn.hymn_number
+                return (
+                  <button
+                    key={hymn.hymn_number}
+                    type="button"
+                    aria-pressed={active}
+                    className={`block w-full border-b border-current/10 px-16pxr py-8pxr text-left hover:bg-current/5 ${
+                      active ? 'bg-blue-500/10' : ''
+                    }`}
+                    onClick={() => setSelected(hymn)}
+                  >
+                    <div className="truncate font-bold">
+                      {highlightText(`${hymn.hymn_number}. ${hymn.title}`, search.keywords)}
+                    </div>
+                    {line && (
+                      <div className="truncate text-sm opacity-80">
+                        {highlightText(line, search.keywords)}
+                      </div>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+            {totalPages > 1 && (
+              <div className="flex shrink-0 min-w-0 items-center justify-between gap-8pxr border-t border-current/20 px-8pxr py-4pxr">
                 <Button
                   type="button"
-                  size="sm"
-                  className="shrink-0"
-                  onClick={() => void window.context.showHymnInHymnWindow(selected.hymn_number)}
+                  size="icon"
+                  title="이전 페이지"
+                  disabled={currentPage <= 1}
+                  onClick={() => setCurrentPage(currentPage - 1)}
                 >
-                  새찬송가에서 열기
+                  <IconChevronLeft size={18} />
+                </Button>
+                <label className="flex min-w-0 items-center justify-center gap-4pxr text-sm">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    aria-label="페이지 번호"
+                    title="페이지 번호를 입력하고 Enter를 누르세요."
+                    value={pageInput}
+                    onChange={(event) => setPageInput(event.target.value)}
+                    onBlur={() => goToEnteredPage(pageInput)}
+                    onKeyDown={(event) => {
+                      if (event.key !== 'Enter') return
+                      event.preventDefault()
+                      goToEnteredPage(pageInput)
+                    }}
+                    className="w-48pxr h-32pxr px-4pxr border border-current/30 rounded-md bg-transparent text-center"
+                  />
+                  <span className="shrink-0">/ {totalPages}</span>
+                </label>
+                <Button
+                  type="button"
+                  size="icon"
+                  title="다음 페이지"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setCurrentPage(currentPage + 1)}
+                >
+                  <IconChevronRight size={18} />
                 </Button>
               </div>
-              <LyricsRenderer
-                hymnNumber={Number(selected.hymn_number)}
-                lyrics={selected.lyrics}
-                keywords={searchedKeywords}
-              />
-            </div>
-          )}
+            )}
+          </section>
+
+          <section
+            aria-label="찬송가 가사"
+            className="flex-1 min-w-0 overflow-y-auto px-16pxr"
+            style={lyricsStyle}
+          >
+            {selected === null ? (
+              <p className="py-16pxr text-sm opacity-75">
+                목록에서 찬송가를 선택하면 가사가 표시됩니다.
+              </p>
+            ) : (
+              <HymnResultDetails hymn={selected} keywords={search.keywords} />
+            )}
+          </section>
         </div>
-      </div>
+      )}
+      {openStyles && (
+        <ModalPortal>
+          <HymnSearchStylesModal onClose={() => setOpenStyles(false)} />
+        </ModalPortal>
+      )}
     </div>
+  )
+}
+
+function HymnResultDetails({ hymn, keywords }: { hymn: Hymn; keywords: string[] }): JSX.Element {
+  return (
+    <article className="space-y-12pxr py-16pxr">
+      <div className="flex items-start justify-between gap-12pxr">
+        <h2 className="min-w-0 break-words font-bold">
+          {highlightText(`${hymn.hymn_number}. ${hymn.title}`, keywords)}
+        </h2>
+        <Button
+          type="button"
+          size="sm"
+          className="shrink-0 whitespace-nowrap"
+          onClick={() => void window.context.showHymnInHymnWindow(hymn.hymn_number)}
+        >
+          새찬송가에서 열기
+        </Button>
+      </div>
+      <LyricsRenderer
+        hymnNumber={Number(hymn.hymn_number)}
+        lyrics={hymn.lyrics}
+        keywords={keywords}
+      />
+    </article>
   )
 }
 
@@ -437,6 +532,7 @@ function OptionButton({
     <button
       type="button"
       title={title}
+      aria-pressed={active}
       onClick={onClick}
       className={`px-8pxr py-2pxr rounded-md border text-sm ${
         active ? 'bg-blue-600 text-white border-blue-600' : 'border-gray-300'

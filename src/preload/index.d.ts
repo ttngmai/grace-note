@@ -40,7 +40,7 @@ declare global {
       findHymnNumberAndTitle: FindHymnNumberAndTitle
       findThemeById: FindThemeById
       findThemeIdAndWord: FindThemeIdAndWord
-      getAudioFilePath: (fileName: string) => string
+      getAudioFilePath: (fileName: string) => Promise<string>
       getImageFilePath: (fileName: string) => string
       openBibleVerseWindow: () => void
       openLexiconWindow: (keyword?: string) => void
