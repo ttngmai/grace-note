@@ -93,7 +93,10 @@ const PanelVisibilityControls: React.FC = () => {
 
   return (
     <div>
-      <div className={`grid gap-x-4pxr grid-cols-[repeat(${PANEL_COLUMNS}, auto)]`}>
+      <div
+        className="grid gap-x-4pxr"
+        style={{ gridTemplateColumns: `repeat(${PANEL_COLUMNS}, auto)` }}
+      >
         {Array.from({ length: PANEL_ROWS }).flatMap((_, rowIdx) =>
           Array.from({ length: PANEL_COLUMNS }).map((_, colIdx) => {
             const columnPanels = columnButtonMap[colIdx] || []
@@ -174,6 +177,7 @@ const PanelVisibilityControls: React.FC = () => {
           return (
             <button
               key={`hide-col-${colIdx}`}
+              aria-label={`${colIdx + 1}열 ${isHidden ? '표시' : '숨기기'}`}
               type="button"
               onClick={() => toggleVisibility(colIdx)}
               css={[tw`flex justify-center w-32pxr h-full border border-gray-500 text-sm`]}

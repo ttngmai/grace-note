@@ -32,7 +32,7 @@ export default function ColumnSettings(): JSX.Element {
       selectedIndices:
         columnSelectorState.selectedIndices.length === PANEL_COLUMNS
           ? []
-          : Array.from({ length: 12 }, (_, i) => i)
+          : Array.from({ length: PANEL_COLUMNS }, (_, i) => i)
     })
   }
 
@@ -50,7 +50,7 @@ export default function ColumnSettings(): JSX.Element {
 
     const columnSizesMap = new Map()
     for (let i = 0; i < visibleColumns.length; i++) {
-      columnSizesMap.set(visibleColumns[i], columnSizes[i])
+      columnSizesMap.set(visibleColumns[i], columnSizes[i] ?? 100 / visibleColumns.length)
     }
 
     const totalSelectedWidth = visibleSelected.reduce(

@@ -3,9 +3,9 @@ import { PanelCategory } from './types.js'
 type BibleCountInfo = { book: number; chapter: number; lastVerse: number }
 type BookInfo = { id: number; name: string; shortName: string }
 
-export const MAX_PANELS = 24
 export const PANEL_ROWS = 2
-export const PANEL_COLUMNS = 12
+export const PANEL_COLUMNS = 15
+export const MAX_PANELS = PANEL_ROWS * PANEL_COLUMNS
 
 export const BIBLE_DICTIONARY_VERSION = '단어설명'
 

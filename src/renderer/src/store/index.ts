@@ -1,6 +1,10 @@
 import { createPersistentAtom } from '@renderer/utils/createPersistentAtom'
 import { loadHymnPlaylist } from '@renderer/utils/hymnPlaylist'
-import { createInitialPanelGrid, migratePanelGridCategories } from '@renderer/utils/panelUtils'
+import {
+  createInitialPanelGrid,
+  expandPanelGrid,
+  migratePanelGridCategories
+} from '@renderer/utils/panelUtils'
 import { PANEL_CATEGORIES_AND_VERSIONS, PANEL_COLUMNS } from '@shared/constants'
 import { Bible, Hymn, HymnPlaylistItem, Theme } from '@shared/models'
 import {
@@ -21,7 +25,7 @@ function loadPanelGrid(): PanelGrid {
   const stored = window.electron.store.get('panelGrid') as PanelGrid | undefined
   if (!stored) return createInitialPanelGrid()
 
-  const migrated = migratePanelGridCategories(stored)
+  const migrated = expandPanelGrid(migratePanelGridCategories(stored))
   if (migrated !== stored) {
     window.electron.store.set('panelGrid', migrated)
   }
