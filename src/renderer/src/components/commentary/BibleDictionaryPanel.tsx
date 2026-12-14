@@ -217,7 +217,7 @@ export default function BibleDictionaryPanel({
           type="search"
           aria-label="단어 또는 코드 검색"
           placeholder="단어 또는 코드 검색"
-          className="dictionary-search h-32pxr rounded border border-current/30 bg-transparent px-2 text-sm"
+          className="dictionary-search h-32pxr rounded-md border-2 border-blue-500 bg-white px-2 text-sm text-gray-900 shadow-sm placeholder:text-gray-400"
           value={keyword}
           onChange={(event) => {
             setKeyword(event.target.value)
