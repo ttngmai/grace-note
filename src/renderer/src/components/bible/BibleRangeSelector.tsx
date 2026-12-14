@@ -1,7 +1,7 @@
 import { BOOK_INFO } from '@shared/constants'
 import { useEffect, useState } from 'react'
 import * as Popover from '@radix-ui/react-popover'
-import tw from 'twin.macro'
+import tw, { TwStyle } from 'twin.macro'
 import Button from '../common/Button'
 import { resolveBibleRange } from '@renderer/utils/bibleRange'
 
@@ -42,6 +42,18 @@ export default function BibleRangeSelector({
       onSelect(start, end)
     }
   }, [start, end])
+
+  const bookItemStyle = (id: number): (TwStyle | false)[] => {
+    const inRange = Boolean((start && end && start <= id && id <= end) || start === id)
+    const endpoint = id === start || id === end
+
+    return [
+      tw`mx-4pxr my-2pxr flex items-center h-32pxr px-8pxr rounded-md text-[14px] select-none cursor-pointer transition-colors duration-150`,
+      inRange && endpoint && tw`bg-blue-100 text-blue-800`,
+      inRange && !endpoint && tw`bg-blue-50 text-blue-700`,
+      !inRange && tw`hover:bg-gray-50`
+    ]
+  }
 
   return (
     <div className="flex items-center gap-8pxr">
@@ -129,42 +141,32 @@ export default function BibleRangeSelector({
             }}
           >
             <div className="flex flex-col w-300pxr">
-              <div className="flex items-center h-32pxr px-8pxr py-4pxr border-b border-b-gray-300 font-bold text-[14px]">
-                <p className="flex-1">구약</p>
-                <p className="flex-1">신약</p>
+              <div className="flex items-center h-32pxr border-b border-gray-100 text-[12px] font-medium text-gray-500">
+                <p className="flex-1 px-12pxr">구약</p>
+                <p className="flex-1 border-l border-gray-100 px-12pxr">신약</p>
               </div>
               <div className="flex h-[calc(100%-32px)]">
-                <ul className="flex-1 overflow-y-auto scroll-hidden">
+                <ul className="flex-1 overflow-y-auto scroll-hidden py-2pxr">
                   {BOOK_INFO.slice(0, 39).map((el) => (
                     <li
                       key={el.id}
                       onClick={() => {
                         handleSelect(el.id)
                       }}
-                      className="flex items-center gap-4pxr h-32pxr px-8pxr py-4pxr text-[14px] select-none cursor-pointer"
-                      css={[
-                        (start && end && start <= el.id && el.id <= end) || start === el.id
-                          ? tw`bg-blue-200 hover:bg-blue-300 font-bold`
-                          : tw`hover:bg-gray-100 hover:font-bold`
-                      ]}
+                      css={bookItemStyle(el.id)}
                     >
                       <span>{el.name}</span>
                     </li>
                   ))}
                 </ul>
-                <ul className="flex-1 overflow-y-auto scroll-hidden">
+                <ul className="flex-1 overflow-y-auto scroll-hidden border-l border-gray-100 py-2pxr">
                   {BOOK_INFO.slice(39).map((el) => (
                     <li
                       key={el.id}
                       onClick={() => {
                         handleSelect(el.id)
                       }}
-                      className="flex items-center gap-4pxr h-32pxr px-8pxr py-4pxr text-[14px] select-none cursor-pointer"
-                      css={[
-                        (start && end && start <= el.id && el.id <= end) || start === el.id
-                          ? tw`bg-blue-200 hover:bg-blue-300 font-bold`
-                          : tw`hover:bg-gray-100 hover:font-bold`
-                      ]}
+                      css={bookItemStyle(el.id)}
                     >
                       <span>{el.name}</span>
                     </li>

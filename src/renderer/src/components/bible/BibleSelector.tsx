@@ -11,7 +11,7 @@ import {
 } from '@tabler/icons-react'
 import * as Popover from '@radix-ui/react-popover'
 import Button from '../common/Button2'
-import tw from 'twin.macro'
+import tw, { TwStyle } from 'twin.macro'
 import useBibleNav from '@renderer/hooks/useBibleNav'
 import { matchBibleQuery, parseBibleReference } from '@renderer/utils/parseBibleReference'
 
@@ -171,8 +171,17 @@ export default function BibleSelector(): JSX.Element {
     setOpenBookSelector(false)
   }
 
-  const testamentListBackground =
-    selectedBible.book != null && selectedBible.book <= 39 ? 'bg-green-100' : 'bg-red-100'
+  const isOldTestament = selectedBible.book != null && selectedBible.book <= 39
+  const pickerItemStyle = (old: boolean, selected: boolean): TwStyle[] => [
+    tw`mx-1pxr my-1pxr flex items-center h-28pxr px-6pxr rounded-md border-l-2 border-transparent text-[14px] select-none cursor-pointer transition-colors duration-150 hover:font-bold hover:text-red-600`,
+    old
+      ? selected
+        ? tw`border-green-600 bg-green-100 font-bold text-red-600`
+        : tw`bg-green-50 text-green-900 hover:bg-green-100`
+      : selected
+        ? tw`border-rose-600 bg-rose-100 font-bold text-red-600`
+        : tw`bg-rose-50 text-rose-900 hover:bg-rose-100`
+  ]
 
   return (
     <div className="flex items-center gap-6pxr">
@@ -234,13 +243,13 @@ export default function BibleSelector(): JSX.Element {
                     : 'border-b-gray-300 text-blue-600'
                 }`}
               />
-              <div className="flex items-center shrink-0 h-28pxr py-4pxr border-b border-b-gray-300 font-bold text-[14px]">
-                <div className="flex items-center gap-2pxr w-110pxr h-full px-2pxr">
+              <div className="flex items-center shrink-0 h-32pxr border-b border-gray-100 text-[12px] font-medium text-gray-500">
+                <div className="flex items-center gap-2pxr w-110pxr h-full px-4pxr">
                   <Button
                     type="button"
                     onClick={() => scrollToBook(1)}
                     color="green"
-                    sx={tw`flex-1 h-full`}
+                    sx={tw`flex-1 h-22pxr`}
                   >
                     구약
                   </Button>
@@ -248,13 +257,15 @@ export default function BibleSelector(): JSX.Element {
                     type="button"
                     onClick={() => scrollToBook(40)}
                     color="red"
-                    sx={tw`flex-1 h-full`}
+                    sx={tw`flex-1 h-22pxr`}
                   >
                     신약
                   </Button>
                 </div>
-                <div className="w-68pxr h-full border-x text-center">장</div>
-                <div className="w-68pxr h-full text-center">절</div>
+                <div className="flex w-68pxr h-full items-center justify-center border-x border-gray-100">
+                  장
+                </div>
+                <div className="flex w-68pxr h-full items-center justify-center">절</div>
               </div>
               <div className="flex flex-1 min-h-0">
                 <ul ref={bookListRef} className="w-110pxr h-full overflow-y-auto">
@@ -266,13 +277,7 @@ export default function BibleSelector(): JSX.Element {
                         scrollTargetRef.current = null
                         setSelectedBible({ book: el.id, chapter: null, verse: null })
                       }}
-                      css={[
-                        tw`flex items-center h-28pxr px-8pxr py-4pxr text-[14px] select-none cursor-pointer hover:font-bold hover:text-red-600`,
-                        el.id <= 39
-                          ? tw`bg-green-100 hover:bg-green-200`
-                          : tw`bg-red-100 hover:bg-red-200`,
-                        el.id === selectedBible.book && tw`font-bold text-red-600`
-                      ]}
+                      css={pickerItemStyle(el.id <= 39, el.id === selectedBible.book)}
                     >
                       <span>{el.name}</span>
                     </li>
@@ -280,7 +285,7 @@ export default function BibleSelector(): JSX.Element {
                 </ul>
                 <ul
                   ref={chapterListRef}
-                  className={`w-68pxr h-full overflow-y-auto border-x ${testamentListBackground}`}
+                  className="w-68pxr h-full overflow-y-auto border-x border-gray-100"
                 >
                   {BIBLE_COUNT_INFO.filter((el) => el.book === selectedBible.book).map((el) => (
                     <li
@@ -290,22 +295,13 @@ export default function BibleSelector(): JSX.Element {
                         scrollTargetRef.current = null
                         setSelectedBible({ ...selectedBible, chapter: el.chapter, verse: null })
                       }}
-                      css={[
-                        tw`flex items-center h-28pxr px-8pxr py-4pxr text-[14px] select-none cursor-pointer hover:font-bold hover:text-red-600`,
-                        selectedBible.book && selectedBible.book <= 39
-                          ? tw`bg-green-100 hover:bg-green-200`
-                          : tw`bg-red-100 hover:bg-red-200`,
-                        el.chapter === selectedBible.chapter && tw`font-bold text-red-600`
-                      ]}
+                      css={pickerItemStyle(isOldTestament, el.chapter === selectedBible.chapter)}
                     >
                       {`${el.chapter}${el.book !== 19 ? '장' : '편'}`}
                     </li>
                   ))}
                 </ul>
-                <ul
-                  ref={verseListRef}
-                  className={`w-68pxr h-full overflow-y-auto ${testamentListBackground}`}
-                >
+                <ul ref={verseListRef} className="w-68pxr h-full overflow-y-auto">
                   {Array.from({ length: lastVerse }).map((_, index) => (
                     <li
                       key={index + 1}
@@ -322,13 +318,7 @@ export default function BibleSelector(): JSX.Element {
                           setOpenBookSelector(false)
                         }
                       }}
-                      css={[
-                        tw`flex items-center h-28pxr px-8pxr py-4pxr text-[14px] select-none cursor-pointer hover:font-bold hover:text-red-600`,
-                        selectedBible.book && selectedBible.book <= 39
-                          ? tw`bg-green-100 hover:bg-green-200`
-                          : tw`bg-red-100 hover:bg-red-200`,
-                        index + 1 === selectedBible.verse && tw`font-bold text-red-600`
-                      ]}
+                      css={pickerItemStyle(isOldTestament, index + 1 === selectedBible.verse)}
                     >
                       {`${index + 1}절`}
                     </li>
