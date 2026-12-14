@@ -6,6 +6,8 @@ import {
   FindLexicon,
   FindCommentary,
   FindBibleDictionaryEntry,
+  FindBibleDictionaryReference,
+  ListBibleDictionaryBooks,
   ListBibleDictionaryTopics,
   FindKeywordFromBible,
   FindKeywordFromHymn,
@@ -48,6 +50,10 @@ try {
       ipcRenderer.invoke('listBibleDictionaryTopics', ...args),
     findBibleDictionaryEntry: (...args: Parameters<FindBibleDictionaryEntry>) =>
       ipcRenderer.invoke('findBibleDictionaryEntry', ...args),
+    findBibleDictionaryReference: (...args: Parameters<FindBibleDictionaryReference>) =>
+      ipcRenderer.invoke('findBibleDictionaryReference', ...args),
+    listBibleDictionaryBooks: (...args: Parameters<ListBibleDictionaryBooks>) =>
+      ipcRenderer.invoke('listBibleDictionaryBooks', ...args),
     findCommentary: (...args: Parameters<FindCommentary>) =>
       ipcRenderer.invoke('findCommentary', ...args),
     findLexicon: (...args: Parameters<FindLexicon>) => ipcRenderer.invoke('findLexicon', ...args),

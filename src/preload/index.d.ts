@@ -6,6 +6,8 @@ import {
   FindLexicon,
   FindCommentary,
   FindBibleDictionaryEntry,
+  FindBibleDictionaryReference,
+  ListBibleDictionaryBooks,
   ListBibleDictionaryTopics,
   FindKeywordFromBible,
   FindKeywordFromHymn,
@@ -31,6 +33,8 @@ declare global {
       findBible: FindBible
       listBibleDictionaryTopics: ListBibleDictionaryTopics
       findBibleDictionaryEntry: FindBibleDictionaryEntry
+      findBibleDictionaryReference: FindBibleDictionaryReference
+      listBibleDictionaryBooks: ListBibleDictionaryBooks
       findCommentary: FindCommentary
       findLexicon: FindLexicon
       findHymn: FindHymn

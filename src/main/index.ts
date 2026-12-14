@@ -21,6 +21,8 @@ import {
   FindLexicon,
   FindCommentary,
   FindBibleDictionaryEntry,
+  FindBibleDictionaryReference,
+  ListBibleDictionaryBooks,
   ListBibleDictionaryTopics,
   FindKeywordFromBible,
   FindKeywordFromHymn,
@@ -42,6 +44,8 @@ import {
 import icon from '../../resources/icon.ico?asset'
 import {
   findBibleDictionaryEntry,
+  findBibleDictionaryReference,
+  listBibleDictionaryBooks,
   listBibleDictionaryTopics
 } from './repository/BibleDictionaryRepository.js'
 import { findCommentary } from './repository/CommentaryRepository.js'
@@ -253,6 +257,13 @@ app.whenReady().then(() => {
   )
   ipcMain.handle('findBibleDictionaryEntry', (_, ...args: Parameters<FindBibleDictionaryEntry>) =>
     findBibleDictionaryEntry(...args)
+  )
+  ipcMain.handle(
+    'findBibleDictionaryReference',
+    (_, ...args: Parameters<FindBibleDictionaryReference>) => findBibleDictionaryReference(...args)
+  )
+  ipcMain.handle('listBibleDictionaryBooks', (_, ...args: Parameters<ListBibleDictionaryBooks>) =>
+    listBibleDictionaryBooks(...args)
   )
   ipcMain.handle('findCommentary', (_, ...args: Parameters<FindCommentary>) =>
     findCommentary(...args)
