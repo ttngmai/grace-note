@@ -1,33 +1,59 @@
 import BetterSqlite3 from 'better-sqlite3'
+import { app } from 'electron'
 import path from 'node:path'
 import type {
+  BibleDictionaryBook,
+  BibleDictionaryEntry,
   BibleDictionaryOccurrence,
-  BibleDictionarySynonym,
+  BibleDictionaryReference,
   BibleDictionaryTopic,
+  BibleDictionaryVerse,
   FindBibleDictionaryEntry,
+  FindBibleDictionaryReference,
+  ListBibleDictionaryBooks,
   ListBibleDictionaryTopics
 } from '@shared/types.js'
 
-type TopicRow = BibleDictionaryTopic & {
-  testament: string
-  topicSynonyms: string
-  pronunciation: string | null
-  definition: string | null
-  entrySynonyms: string | null
-}
-
 function openBibleDictionary(): BetterSqlite3.Database {
-  const root = process.env.NODE_ENV === 'development' ? 'src' : process.resourcesPath
+  const root = app.isPackaged ? process.resourcesPath : path.join(app.getAppPath(), 'src')
   const filename = path.join(root, 'database', 'dictionary', '단어설명.db')
   return new BetterSqlite3(filename, { readonly: true, fileMustExist: true })
 }
 
-export const listBibleDictionaryTopics: ListBibleDictionaryTopics = async (testament) => {
+export const listBibleDictionaryTopics: ListBibleDictionaryTopics = async (testament, bookId) => {
+  const db = openBibleDictionary()
+  try {
+    const section = testament === 'old' ? 'OT' : 'NT'
+    if (bookId === undefined) {
+      return db
+        .prepare(
+          `
+        SELECT id, title, word_code AS code FROM topics
+        WHERE testament = ? ORDER BY list_order
+      `
+        )
+        .all(section) as BibleDictionaryTopic[]
+    }
+    return db
+      .prepare(
+        `
+      SELECT t.id, t.title, t.word_code AS code
+      FROM topic_books b JOIN topics t ON t.id = b.topic_id
+      WHERE b.book_id = ? AND t.testament = ? ORDER BY t.list_order
+    `
+      )
+      .all(bookId, section) as BibleDictionaryTopic[]
+  } finally {
+    db.close()
+  }
+}
+
+export const listBibleDictionaryBooks: ListBibleDictionaryBooks = async (testament) => {
   const db = openBibleDictionary()
   try {
     return db
-      .prepare('SELECT id, title, code FROM topic WHERE testament = ? ORDER BY title, id')
-      .all(testament) as BibleDictionaryTopic[]
+      .prepare('SELECT id, name FROM books WHERE testament = ? ORDER BY id')
+      .all(testament === 'old' ? 'OT' : 'NT') as BibleDictionaryBook[]
   } finally {
     db.close()
   }
@@ -38,46 +64,71 @@ export const findBibleDictionaryEntry: FindBibleDictionaryEntry = async (topicId
   try {
     const topic = db
       .prepare(
-        'SELECT t.id, t.title, t.code, t.testament, t.synonym_codes AS topicSynonyms, ' +
-          'e.pronunciation, e.definition, e.synonym_codes AS entrySynonyms ' +
-          'FROM topic t LEFT JOIN entry e ON e.testament = t.testament AND e.code = t.code ' +
-          'WHERE t.id = ?'
+        `
+      SELECT id, title, word_code AS code, coalesce(pronunciation, '') AS pronunciation,
+             commentary AS definition
+      FROM topics WHERE id = ?
+    `
       )
-      .get(topicId) as TopicRow | undefined
+      .get(topicId) as Omit<BibleDictionaryEntry, 'references' | 'occurrences'> | undefined
     if (!topic) return null
 
-    const lookupSynonym = db.prepare(
-      'SELECT code, title FROM entry WHERE testament = ? AND code = ?'
-    )
-    const synonymCodes = new Set<string>([
-      ...JSON.parse(topic.topicSynonyms),
-      ...JSON.parse(topic.entrySynonyms ?? '[]')
-    ])
-    const synonyms = Array.from(synonymCodes)
-      .map((code) => lookupSynonym.get(topic.testament, code) as BibleDictionarySynonym | undefined)
-      .filter((synonym): synonym is BibleDictionarySynonym => synonym !== undefined)
+    const references = db
+      .prepare(
+        `
+      SELECT position, label AS reference, start_offset AS startOffset, end_offset AS endOffset
+      FROM topic_references
+      WHERE topic_id = ? AND start_offset IS NOT NULL AND start_verse_id IS NOT NULL
+      ORDER BY start_offset, position
+    `
+      )
+      .all(topicId) as BibleDictionaryReference[]
+    const occurrences = db
+      .prepare(
+        `
+      SELECT position, label AS reference, book_id AS book, chapter, verse, marked_text AS markedText
+      FROM topic_occurrences WHERE topic_id = ? ORDER BY position
+    `
+      )
+      .all(topicId) as BibleDictionaryOccurrence[]
+
+    return { ...topic, references, occurrences }
+  } finally {
+    db.close()
+  }
+}
+
+export const findBibleDictionaryReference: FindBibleDictionaryReference = async (
+  topicId,
+  position
+) => {
+  const db = openBibleDictionary()
+  try {
     const rows = db
       .prepare(
-        'SELECT o.position, v.reference, v.text, o.highlights ' +
-          'FROM occurrence o JOIN verse v ON v.id = o.verse_id ' +
-          'WHERE o.testament = ? AND o.code = ? ORDER BY o.position'
+        `
+      SELECT r.status, v.label AS reference, v.book_id AS book, v.chapter, v.verse, v.text
+      FROM topic_references r
+      JOIN verses first ON first.id = r.start_verse_id
+      JOIN verses last ON last.id = r.end_verse_id
+      JOIN verses v ON v.book_id = first.book_id
+        AND (v.chapter, v.verse) >= (first.chapter, first.verse)
+        AND (v.chapter, v.verse) <= (last.chapter, last.verse)
+      WHERE r.topic_id = ? AND r.position = ?
+      ORDER BY v.chapter, v.verse
+    `
       )
-      .all(topic.testament, topic.code) as Array<
-      Omit<BibleDictionaryOccurrence, 'highlights'> & { highlights: string }
-    >
-    const occurrences: BibleDictionaryOccurrence[] = rows.map(({ highlights, ...row }) => ({
-      ...row,
-      highlights: JSON.parse(highlights)
-    }))
-
+      .all(topicId, position) as Array<BibleDictionaryVerse & { status: string }>
+    if (!rows.length) return null
     return {
-      id: topic.id,
-      title: topic.title,
-      code: topic.code,
-      pronunciation: topic.pronunciation ?? '',
-      definition: topic.definition ?? '',
-      synonyms,
-      occurrences
+      partial: rows[0].status === 'partial',
+      verses: rows.map(({ reference, book, chapter, verse, text }) => ({
+        reference,
+        book,
+        chapter,
+        verse,
+        text
+      }))
     }
   } finally {
     db.close()

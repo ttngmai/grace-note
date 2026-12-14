@@ -1,16 +1,19 @@
 import useSearchBible from '@renderer/hooks/useSearchBible'
 import { panelTextSizeAtom } from '@renderer/store'
-import { parseBibleReference } from '@renderer/utils/parseBibleReference'
 import type {
+  BibleDictionaryBook,
   BibleDictionaryEntry,
   BibleDictionaryOccurrence,
+  BibleDictionaryReference,
   BibleDictionaryTestament,
-  BibleDictionaryTopic
+  BibleDictionaryTopic,
+  FindBibleDictionaryReference
 } from '@shared/types'
 import { BIBLE_DICTIONARY_VERSION } from '@shared/constants'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import { useAtomValue } from 'jotai'
-import { useDeferredValue, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useMemo, useRef, useState, type ReactNode } from 'react'
+import CustomSelect from '../common/CustomSelect'
 import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels'
 import { Virtuoso } from 'react-virtuoso'
 import tw, { css } from 'twin.macro'
@@ -20,11 +23,26 @@ const TESTAMENTS: Array<{ value: BibleDictionaryTestament; label: string }> = [
   { value: 'new', label: '신약' }
 ]
 
+const BROWSE_MODES = [
+  { key: 'topic', value: 'topic', text: '주제별' },
+  { key: 'book', value: 'book', text: '권별' }
+]
+
 const panelLayout = css`
   container-type: inline-size;
 
   .dictionary-topics {
     width: clamp(9rem, 34%, 16rem);
+  }
+
+  .dictionary-back {
+    display: none;
+  }
+
+  .dictionary-search {
+    flex: 1 1 12rem;
+    max-width: 100%;
+    min-width: min(100%, 12rem);
   }
 
   @container (max-width: 25rem) {
@@ -36,6 +54,10 @@ const panelLayout = css`
     [data-show-list='false'] .dictionary-topics,
     [data-show-list='true'] .dictionary-entry {
       display: none;
+    }
+
+    .dictionary-back {
+      display: block;
     }
   }
 `
@@ -50,23 +72,41 @@ export default function BibleDictionaryPanel({
   const goToVerse = useSearchBible()
   const definitionSize = useRef(60)
   const [testament, setTestament] = useState<BibleDictionaryTestament>('old')
+  const [byBook, setByBook] = useState(false)
+  const [bookId, setBookId] = useState<number>()
   const [keyword, setKeyword] = useState('')
   const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [reference, setReference] = useState<{
+    topicId: number
+    citation: BibleDictionaryReference
+  } | null>(null)
   const [showList, setShowList] = useState(true)
   const deferredKeyword = useDeferredValue(keyword.trim().toLowerCase())
-  const topicsQuery = useQuery({
-    queryKey: ['bible-dictionary-topics', testament],
-    queryFn: () => window.context.listBibleDictionaryTopics(testament),
+  const booksQuery = useQuery({
+    queryKey: ['bible-dictionary-books', testament],
+    queryFn: byBook
+      ? (): Promise<BibleDictionaryBook[]> => window.context.listBibleDictionaryBooks(testament)
+      : skipToken,
     staleTime: Infinity,
     retry: false
   })
-  const entryQuery = useQuery({
-    queryKey: ['bible-dictionary-entry', selectedId],
+  const activeBookId = byBook ? bookId ?? booksQuery.data?.[0]?.id : undefined
+  const bookItems = useMemo(
+    () =>
+      booksQuery.data?.map(({ id, name }) => ({
+        key: String(id),
+        value: String(id),
+        text: name
+      })) ?? [],
+    [booksQuery.data]
+  )
+  const topicsQuery = useQuery({
+    queryKey: ['bible-dictionary-topics', testament, activeBookId],
     queryFn:
-      selectedId === null
+      byBook && activeBookId === undefined
         ? skipToken
-        : (): Promise<BibleDictionaryEntry | null> =>
-            window.context.findBibleDictionaryEntry(selectedId),
+        : (): Promise<BibleDictionaryTopic[]> =>
+            window.context.listBibleDictionaryTopics(testament, activeBookId),
     staleTime: Infinity,
     retry: false
   })
@@ -82,17 +122,43 @@ export default function BibleDictionaryPanel({
     )
   }, [deferredKeyword, testament, topicsQuery.data])
 
+  const activeId = topics.find(({ id }) => id === selectedId)?.id ?? topics[0]?.id
+  const entryQuery = useQuery({
+    queryKey: ['bible-dictionary-entry', activeId],
+    queryFn:
+      activeId === undefined
+        ? skipToken
+        : (): Promise<BibleDictionaryEntry | null> =>
+            window.context.findBibleDictionaryEntry(activeId),
+    staleTime: Infinity,
+    retry: false
+  })
   const entry = entryQuery.data
+  const activeReference = reference?.topicId === entry?.id ? reference?.citation : undefined
+  const referenceQuery = useQuery({
+    queryKey: ['bible-dictionary-reference', activeId, activeReference?.position],
+    queryFn:
+      activeId === undefined || !activeReference
+        ? skipToken
+        : (): ReturnType<FindBibleDictionaryReference> =>
+            window.context.findBibleDictionaryReference(activeId, activeReference.position),
+    staleTime: Infinity,
+    retry: false
+  })
 
   function selectTestament(value: BibleDictionaryTestament): void {
+    if (value === testament) return
     setTestament(value)
+    setBookId(undefined)
     setKeyword('')
     setSelectedId(null)
+    setReference(null)
     setShowList(true)
   }
 
   function selectTopic(topic: BibleDictionaryTopic): void {
     setSelectedId(topic.id)
+    setReference(null)
     setShowList(false)
   }
 
@@ -104,14 +170,14 @@ export default function BibleDictionaryPanel({
       style={{ backgroundColor, color: textColor, fontSize: panelTextSize }}
     >
       <div className="flex shrink-0 flex-wrap items-center gap-1 border-b border-current/20 px-2 py-1">
-        <div role="group" aria-label="성경 구분" className="flex gap-1">
+        <div role="group" aria-label="성경 구분" className="flex shrink-0 gap-1">
           {TESTAMENTS.map(({ value, label }) => (
             <button
               key={value}
               type="button"
               aria-pressed={testament === value}
               css={[
-                tw`rounded-md border border-solid border-gray-400 bg-white px-2 py-1 text-sm text-gray-900 hover:border-blue-500 hover:bg-blue-50`,
+                tw`inline-flex h-32pxr items-center rounded-md border border-solid border-gray-400 bg-white px-2 text-sm text-gray-900 hover:border-blue-500 hover:bg-blue-50`,
                 testament === value &&
                   tw`border-transparent bg-gradient-to-r from-blue-500 via-blue-600 to-blue-700 text-white shadow-lg shadow-blue-500/30 hover:border-transparent hover:from-blue-600 hover:via-blue-700 hover:to-blue-800 hover:shadow-blue-500/40`
               ]}
@@ -121,22 +187,53 @@ export default function BibleDictionaryPanel({
             </button>
           ))}
         </div>
+        <div className="shrink-0">
+          <CustomSelect
+            value={byBook ? 'book' : 'topic'}
+            itemList={BROWSE_MODES}
+            setValue={(value) => {
+              setByBook(value === 'book')
+              setSelectedId(null)
+              setReference(null)
+              setShowList(true)
+            }}
+          />
+        </div>
+        {byBook && activeBookId !== undefined && (
+          <div className="shrink-0">
+            <CustomSelect
+              value={String(activeBookId)}
+              itemList={bookItems}
+              setValue={(value) => {
+                setBookId(Number(value))
+                setSelectedId(null)
+                setReference(null)
+                setShowList(true)
+              }}
+            />
+          </div>
+        )}
         <input
           type="search"
           aria-label="단어 또는 코드 검색"
           placeholder="단어 또는 코드 검색"
-          className="min-w-0 flex-1 rounded border border-current/30 bg-transparent px-2 py-1 text-sm"
+          className="dictionary-search h-32pxr rounded border border-current/30 bg-transparent px-2 text-sm"
           value={keyword}
           onChange={(event) => {
             setKeyword(event.target.value)
             setShowList(true)
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing && topics[0]) {
+              selectTopic(topics[0])
+            }
           }}
         />
       </div>
 
       <div className="flex min-h-0 flex-1" data-show-list={showList}>
         <div className="dictionary-topics shrink-0 border-r border-current/20">
-          {topicsQuery.isError ? (
+          {topicsQuery.isError || (byBook && booksQuery.isError) ? (
             <p role="alert" className="p-2 text-sm">
               용어 목록을 불러오지 못했습니다.
             </p>
@@ -150,19 +247,27 @@ export default function BibleDictionaryPanel({
             </p>
           ) : (
             <Virtuoso
-              key={testament + ':' + deferredKeyword}
+              key={`${testament}:${activeBookId ?? ''}:${deferredKeyword}`}
               aria-label="용어 목록"
               data={topics}
               computeItemKey={(_, topic) => topic.id}
               itemContent={(_, topic) => (
                 <button
                   type="button"
-                  aria-pressed={selectedId === topic.id}
-                  className="flex w-full items-baseline justify-between gap-2 px-2 py-1 text-left hover:bg-current/5 aria-pressed:bg-blue-700 aria-pressed:text-white"
+                  aria-pressed={activeId === topic.id}
+                  className={`group mx-4pxr my-2pxr flex items-baseline justify-between gap-2 rounded-md border-l-2 border-transparent px-8pxr py-4pxr text-left transition-colors duration-150 aria-pressed:border-blue-600 aria-pressed:bg-blue-50 aria-pressed:text-blue-800 aria-pressed:hover:border-blue-600 aria-pressed:hover:bg-blue-50 ${
+                    testament === 'old'
+                      ? 'hover:border-emerald-400 hover:bg-emerald-50'
+                      : 'hover:border-rose-400 hover:bg-rose-50'
+                  }`}
                   onClick={() => selectTopic(topic)}
                 >
                   <span className="min-w-0 break-words">{topic.title}</span>
-                  {topic.code && <span className="shrink-0 text-xs opacity-80">{topic.code}</span>}
+                  {topic.code && (
+                    <span className="shrink-0 text-[11px] text-gray-400 group-aria-pressed:text-blue-600">
+                      {topic.code}
+                    </span>
+                  )}
                 </button>
               )}
             />
@@ -170,7 +275,14 @@ export default function BibleDictionaryPanel({
         </div>
 
         <div className="dictionary-entry flex min-h-0 min-w-0 flex-1 flex-col">
-          {selectedId === null ? (
+          <button
+            type="button"
+            className="dictionary-back shrink-0 self-end px-3 py-1 text-sm underline"
+            onClick={() => setShowList(true)}
+          >
+            주제 목록
+          </button>
+          {activeId === undefined ? (
             <p className="px-3 py-2 text-sm">목록에서 용어를 선택하세요.</p>
           ) : entryQuery.isError || entry === null ? (
             <p role="alert" className="px-3 py-2 text-sm">
@@ -189,7 +301,7 @@ export default function BibleDictionaryPanel({
               }}
             >
               <Panel defaultSize={definitionSize.current} minSize={20}>
-                <article className="h-full overflow-y-auto px-3 py-2">
+                <article key={entry.id} className="h-full overflow-y-auto px-3 py-2">
                   <h2 className="break-words text-[1.25em] font-bold">{entry.title}</h2>
                   {(entry.code || entry.pronunciation) && (
                     <p className="break-words text-[0.9em] opacity-80">
@@ -201,20 +313,17 @@ export default function BibleDictionaryPanel({
                         .join(' · ')}
                     </p>
                   )}
-                  {entry.synonyms.length > 0 && (
-                    <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[0.9em]">
-                      <h3 className="font-semibold">동의어</h3>
-                      <ul className="m-0 inline-flex list-none flex-wrap gap-x-2 gap-y-1 p-0">
-                        {entry.synonyms.map(({ title, code }) => (
-                          <li key={code}>
-                            {title} <span className="text-xs opacity-75">{code}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
                   <p className="mt-2 whitespace-pre-wrap break-words leading-relaxed">
-                    {entry.definition || '등록된 해설이 없습니다.'}
+                    {entry.definition ? (
+                      <DictionaryCommentary
+                        text={entry.definition}
+                        references={entry.references}
+                        activePosition={activeReference?.position}
+                        onSelect={(citation) => setReference({ topicId: entry.id, citation })}
+                      />
+                    ) : (
+                      '등록된 해설이 없습니다.'
+                    )}
                   </p>
                 </article>
               </Panel>
@@ -225,24 +334,62 @@ export default function BibleDictionaryPanel({
               />
 
               <Panel defaultSize={100 - definitionSize.current} minSize={20}>
-                <section aria-label="성경 용례" className="flex h-full flex-col">
-                  <h3 className="shrink-0 px-3 py-1 text-sm font-semibold">
-                    성경 용례 {entry.occurrences.length.toLocaleString()}건
-                  </h3>
-                  {entry.occurrences.length === 0 ? (
-                    <p className="px-3 py-1 text-sm">등록된 용례가 없습니다.</p>
-                  ) : (
-                    <Virtuoso
-                      key={entry.id}
-                      className="min-h-0 flex-1"
-                      data={entry.occurrences}
-                      computeItemKey={(_, occurrence) => occurrence.position}
-                      itemContent={(_, occurrence) => (
-                        <DictionaryOccurrence occurrence={occurrence} goToVerse={goToVerse} />
+                {activeReference ? (
+                  <section aria-label="해설 성구" className="flex h-full flex-col">
+                    <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 px-3 py-1">
+                      <h3 className="text-sm font-semibold">{activeReference.reference}</h3>
+                      <button
+                        type="button"
+                        className="text-sm underline"
+                        onClick={() => setReference(null)}
+                      >
+                        용례 목록
+                      </button>
+                    </div>
+                    <div className="min-h-0 overflow-y-auto" aria-live="polite">
+                      {referenceQuery.isPending ? (
+                        <p className="px-3 py-1 text-sm">성구를 불러오는 중…</p>
+                      ) : referenceQuery.isError || !referenceQuery.data ? (
+                        <p role="alert" className="px-3 py-1 text-sm">
+                          성구를 불러오지 못했습니다.
+                        </p>
+                      ) : (
+                        <>
+                          {referenceQuery.data.partial && (
+                            <p className="px-3 text-sm opacity-80">
+                              확인 가능한 시작 절을 표시합니다.
+                            </p>
+                          )}
+                          {referenceQuery.data.verses.map((verse) => (
+                            <p key={verse.reference} className="break-words px-3 py-1">
+                              <DictionaryVerseLink {...verse} goToVerse={goToVerse} />
+                              {verse.text}
+                            </p>
+                          ))}
+                        </>
                       )}
-                    />
-                  )}
-                </section>
+                    </div>
+                  </section>
+                ) : (
+                  <section aria-label="성경 용례" className="flex h-full flex-col">
+                    <h3 className="shrink-0 px-3 py-1 text-sm font-semibold">
+                      성경 용례 {entry.occurrences.length.toLocaleString()}건
+                    </h3>
+                    {entry.occurrences.length === 0 ? (
+                      <p className="px-3 py-1 text-sm">등록된 용례가 없습니다.</p>
+                    ) : (
+                      <Virtuoso
+                        key={entry.id}
+                        className="min-h-0 flex-1"
+                        data={entry.occurrences}
+                        computeItemKey={(_, occurrence) => occurrence.position}
+                        itemContent={(_, occurrence) => (
+                          <DictionaryOccurrence occurrence={occurrence} goToVerse={goToVerse} />
+                        )}
+                      />
+                    )}
+                  </section>
+                )}
               </Panel>
             </PanelGroup>
           )}
@@ -252,6 +399,59 @@ export default function BibleDictionaryPanel({
   )
 }
 
+function DictionaryCommentary({
+  text,
+  references,
+  activePosition,
+  onSelect
+}: {
+  text: string
+  references: BibleDictionaryReference[]
+  activePosition?: number
+  onSelect: (reference: BibleDictionaryReference) => void
+}): JSX.Element {
+  const parts: ReactNode[] = []
+  function appendText(start: number, end: number): void {
+    const segment = text.slice(start, end)
+    let offset = 0
+    for (const match of segment.matchAll(/〔([^〕\n]+)〕/gu)) {
+      const index = match.index ?? 0
+      parts.push(
+        segment.slice(offset, index),
+        <bdi key={start + index} className="text-[1.15em] font-semibold text-accent-1">
+          {match[1]}
+        </bdi>
+      )
+      offset = index + match[0].length
+    }
+    parts.push(segment.slice(offset))
+  }
+
+  let cursor = 0
+  for (const citation of references) {
+    const { startOffset, endOffset, position } = citation
+    const label = text.slice(startOffset, endOffset)
+    const begin = startOffset + (label.match(/^[\s=]+/u)?.[0].length ?? 0)
+    const end = endOffset - (label.match(/[\s=]+$/u)?.[0].length ?? 0)
+    if (begin < cursor || end <= begin) continue
+    appendText(cursor, begin)
+    parts.push(
+      <button
+        key={`reference-${position}`}
+        type="button"
+        className="inline cursor-pointer text-inherit underline decoration-accent-1 underline-offset-2 hover:text-accent-1 aria-pressed:text-accent-1"
+        aria-pressed={activePosition === position}
+        onClick={() => onSelect(citation)}
+      >
+        {text.slice(begin, end)}
+      </button>
+    )
+    cursor = end
+  }
+  appendText(cursor, text.length)
+  return <>{parts}</>
+}
+
 function DictionaryOccurrence({
   occurrence,
   goToVerse
@@ -259,37 +459,44 @@ function DictionaryOccurrence({
   occurrence: BibleDictionaryOccurrence
   goToVerse: ReturnType<typeof useSearchBible>
 }): JSX.Element {
-  const { reference, text, highlights } = occurrence
-  // dic follows 개역한글 here. The app's shared numbering combines 아 6:13–14.
-  const verse = parseBibleReference(reference === '아 6:14' ? '아 6:13' : reference)
-  const parts: Array<string | JSX.Element> = []
-  let cursor = 0
-  for (let index = 0; index < highlights.length; index += 2) {
-    const [start, end] = [highlights[index], highlights[index + 1]]
-    parts.push(
-      text.slice(cursor, start),
-      <mark key={index} className="rounded-sm bg-amber-100 px-0.5 text-amber-950">
-        {text.slice(start, end)}
-      </mark>
-    )
-    cursor = end
-  }
-  parts.push(text.slice(cursor))
-
   return (
     <div className="break-words px-3 py-1">
-      {verse ? (
-        <button
-          type="button"
-          onClick={() => goToVerse(verse.book, verse.chapter, verse.verse)}
-          className="mr-2 font-semibold text-accent-1 underline-offset-2 hover:underline"
-        >
-          {reference}
-        </button>
-      ) : (
-        <span className="mr-2 font-semibold text-accent-1">{reference}</span>
+      <DictionaryVerseLink {...occurrence} goToVerse={goToVerse} />
+      {occurrence.markedText.split(/(\[[^[\]]+\])/u).map((part, index) =>
+        index % 2 === 0 ? (
+          part
+        ) : (
+          <mark key={index} className="rounded-sm bg-amber-100 text-amber-950">
+            {part}
+          </mark>
+        )
       )}
-      {parts}
     </div>
+  )
+}
+
+function DictionaryVerseLink({
+  reference,
+  book,
+  chapter,
+  verse,
+  goToVerse
+}: {
+  reference: string
+  book: number
+  chapter: number
+  verse: number
+  goToVerse: ReturnType<typeof useSearchBible>
+}): JSX.Element {
+  // The reader combines Song of Songs 6:13–14.
+  const readerVerse = book === 22 && chapter === 6 && verse === 14 ? 13 : verse
+  return (
+    <button
+      type="button"
+      onClick={() => goToVerse(book, chapter, readerVerse)}
+      className="mr-2 font-semibold text-accent-1 underline-offset-2 hover:underline"
+    >
+      {reference}
+    </button>
   )
 }

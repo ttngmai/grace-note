@@ -104,26 +104,51 @@ export type BibleDictionaryTopic = {
   code: string | null
 }
 
-export type BibleDictionarySynonym = { code: string; title: string }
+export type BibleDictionaryBook = { id: number; name: string }
 
 export type BibleDictionaryOccurrence = {
   position: number
   reference: string
+  book: number
+  chapter: number
+  verse: number
+  markedText: string
+}
+
+export type BibleDictionaryReference = {
+  position: number
+  reference: string
+  startOffset: number
+  endOffset: number
+}
+
+export type BibleDictionaryVerse = {
+  reference: string
+  book: number
+  chapter: number
+  verse: number
   text: string
-  highlights: number[]
 }
 
 export type BibleDictionaryEntry = BibleDictionaryTopic & {
   pronunciation: string
   definition: string
-  synonyms: BibleDictionarySynonym[]
+  references: BibleDictionaryReference[]
   occurrences: BibleDictionaryOccurrence[]
 }
 
 export type ListBibleDictionaryTopics = (
-  testament: BibleDictionaryTestament
+  testament: BibleDictionaryTestament,
+  bookId?: number
 ) => Promise<BibleDictionaryTopic[]>
+export type ListBibleDictionaryBooks = (
+  testament: BibleDictionaryTestament
+) => Promise<BibleDictionaryBook[]>
 export type FindBibleDictionaryEntry = (topicId: number) => Promise<BibleDictionaryEntry | null>
+export type FindBibleDictionaryReference = (
+  topicId: number,
+  position: number
+) => Promise<{ partial: boolean; verses: BibleDictionaryVerse[] } | null>
 
 export type FindLexicon = (version: string, code: string) => Promise<Lexicon[]>
 
