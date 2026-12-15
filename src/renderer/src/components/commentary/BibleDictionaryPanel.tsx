@@ -255,19 +255,16 @@ export default function BibleDictionaryPanel({
                 <button
                   type="button"
                   aria-pressed={activeId === topic.id}
-                  className={`group mx-4pxr my-2pxr flex items-baseline justify-between gap-2 rounded-md border-l-2 border-transparent px-8pxr py-4pxr text-left transition-colors duration-150 aria-pressed:border-blue-600 aria-pressed:bg-blue-50 aria-pressed:text-blue-800 aria-pressed:hover:border-blue-600 aria-pressed:hover:bg-blue-50 ${
+                  css={[
+                    tw`mx-1pxr my-1pxr flex w-[calc(100%-2px)] items-center justify-between gap-2 min-h-28pxr px-6pxr rounded-md border-l-2 border-transparent text-left select-none cursor-pointer transition-colors duration-150 hover:font-bold hover:text-red-600 aria-pressed:font-bold aria-pressed:text-red-600`,
                     testament === 'old'
-                      ? 'hover:border-emerald-400 hover:bg-emerald-50'
-                      : 'hover:border-rose-400 hover:bg-rose-50'
-                  }`}
+                      ? tw`bg-green-50 text-green-900 hover:bg-green-100 aria-pressed:border-green-600 aria-pressed:bg-green-100`
+                      : tw`bg-rose-50 text-rose-900 hover:bg-rose-100 aria-pressed:border-rose-600 aria-pressed:bg-rose-100`
+                  ]}
                   onClick={() => selectTopic(topic)}
                 >
                   <span className="min-w-0 break-words">{topic.title}</span>
-                  {topic.code && (
-                    <span className="shrink-0 text-[11px] text-gray-400 group-aria-pressed:text-blue-600">
-                      {topic.code}
-                    </span>
-                  )}
+                  {topic.code && <span className="shrink-0 text-[11px]">{topic.code}</span>}
                 </button>
               )}
             />
