@@ -12,7 +12,7 @@ import type {
 import { BIBLE_DICTIONARY_VERSION } from '@shared/constants'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import { useAtomValue } from 'jotai'
-import { useDeferredValue, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import CustomSelect from '../common/CustomSelect'
 import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels'
 import { Virtuoso } from 'react-virtuoso'
@@ -62,25 +62,62 @@ const panelLayout = css`
   }
 `
 
-type BibleDictionaryPanelProps = { backgroundColor: string; textColor: string }
+type DictionaryReferenceSelection = {
+  topicId: number
+  citation: BibleDictionaryReference
+}
+
+type DictionaryViewState = {
+  testament: BibleDictionaryTestament
+  byBook: boolean
+  bookId?: number
+  keyword: string
+  selectedId: number | null
+  reference: DictionaryReferenceSelection | null
+  showList: boolean
+}
+
+const dictionaryViews = new Map<string, DictionaryViewState>()
+const dictionaryDefinitionSizes = new Map<string, number>()
+
+type BibleDictionaryPanelProps = {
+  panelId: string
+  backgroundColor: string
+  textColor: string
+}
 
 export default function BibleDictionaryPanel({
+  panelId,
   backgroundColor,
   textColor
 }: BibleDictionaryPanelProps): JSX.Element {
   const panelTextSize = useAtomValue(panelTextSizeAtom)
   const goToVerse = useSearchBible()
-  const definitionSize = useRef(60)
-  const [testament, setTestament] = useState<BibleDictionaryTestament>('old')
-  const [byBook, setByBook] = useState(false)
-  const [bookId, setBookId] = useState<number>()
-  const [keyword, setKeyword] = useState('')
-  const [selectedId, setSelectedId] = useState<number | null>(null)
-  const [reference, setReference] = useState<{
-    topicId: number
-    citation: BibleDictionaryReference
-  } | null>(null)
-  const [showList, setShowList] = useState(true)
+  const remembered = dictionaryViews.get(panelId)
+  const definitionSize = useRef(dictionaryDefinitionSizes.get(panelId) ?? 60)
+  const [testament, setTestament] = useState<BibleDictionaryTestament>(
+    remembered?.testament ?? 'old'
+  )
+  const [byBook, setByBook] = useState(remembered?.byBook ?? false)
+  const [bookId, setBookId] = useState<number | undefined>(remembered?.bookId)
+  const [keyword, setKeyword] = useState(remembered?.keyword ?? '')
+  const [selectedId, setSelectedId] = useState<number | null>(remembered?.selectedId ?? null)
+  const [reference, setReference] = useState<DictionaryReferenceSelection | null>(
+    remembered?.reference ?? null
+  )
+  const [showList, setShowList] = useState(remembered?.showList ?? true)
+
+  useEffect(() => {
+    dictionaryViews.set(panelId, {
+      testament,
+      byBook,
+      bookId,
+      keyword,
+      selectedId,
+      reference,
+      showList
+    })
+  }, [panelId, testament, byBook, bookId, keyword, selectedId, reference, showList])
   const deferredKeyword = useDeferredValue(keyword.trim().toLowerCase())
   const booksQuery = useQuery({
     queryKey: ['bible-dictionary-books', testament],
@@ -295,6 +332,7 @@ export default function BibleDictionaryPanel({
               className="min-h-0 flex-1"
               onLayout={([size]) => {
                 definitionSize.current = size
+                dictionaryDefinitionSizes.set(panelId, size)
               }}
             >
               <Panel defaultSize={definitionSize.current} minSize={20}>

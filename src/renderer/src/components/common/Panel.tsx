@@ -69,7 +69,13 @@ const Panel: React.FC<PanelProps> = ({
         )
       case PanelCategory.COMMENTARY:
         if (version === BIBLE_DICTIONARY_VERSION) {
-          return <BibleDictionaryPanel backgroundColor={backgroundColor} textColor={textColor} />
+          return (
+            <BibleDictionaryPanel
+              panelId={id}
+              backgroundColor={backgroundColor}
+              textColor={textColor}
+            />
+          )
         }
         return (
           <CommentaryPanel
