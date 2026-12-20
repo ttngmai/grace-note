@@ -5,7 +5,7 @@ import {
   MAX_PANELS,
   PANEL_COLUMNS
 } from '@shared/constants'
-import { PanelCategory, PanelGrid, PanelLayout, PanelSettings } from '@shared/types'
+import { PanelCategory, PanelColorSet, PanelGrid, PanelLayout, PanelSettings } from '@shared/types'
 
 export const DEFAULT_PANEL_ACCENT_COLORS = {
   accent1Color: '#ff2056',
@@ -14,6 +14,83 @@ export const DEFAULT_PANEL_ACCENT_COLORS = {
 
 export function supportsPanelAccentColors(category: PanelCategory): boolean {
   return category === PanelCategory.COMMENTARY || category === PanelCategory.LEXICON
+}
+
+export function isBibleDictionaryPanel(
+  setting: Pick<PanelSettings, 'category' | 'version'>
+): boolean {
+  return (
+    setting.category === PanelCategory.COMMENTARY && setting.version === BIBLE_DICTIONARY_VERSION
+  )
+}
+
+export type ResolvedPanelColors = {
+  backgroundColor: string
+  textColor: string
+  accent1Color: string
+  accent2Color: string
+}
+
+export function resolvePanelColors(setting: PanelSettings): ResolvedPanelColors {
+  return {
+    backgroundColor: setting.backgroundColor,
+    textColor: setting.textColor,
+    accent1Color: setting.accent1Color ?? DEFAULT_PANEL_ACCENT_COLORS.accent1Color,
+    accent2Color: setting.accent2Color ?? DEFAULT_PANEL_ACCENT_COLORS.accent2Color
+  }
+}
+
+export function resolvePaneColors(
+  setting: PanelSettings,
+  paneColors?: PanelColorSet
+): ResolvedPanelColors {
+  const base = resolvePanelColors(setting)
+  return {
+    backgroundColor: paneColors?.backgroundColor ?? base.backgroundColor,
+    textColor: paneColors?.textColor ?? base.textColor,
+    accent1Color: paneColors?.accent1Color ?? base.accent1Color,
+    accent2Color: paneColors?.accent2Color ?? base.accent2Color
+  }
+}
+
+export function applyPanelColorsToDictionaryPanes(setting: PanelSettings): PanelSettings {
+  const colors = resolvePanelColors(setting)
+  return {
+    ...setting,
+    dictionaryDefinitionColors: { ...colors },
+    dictionaryOccurrenceColors: { ...colors }
+  }
+}
+
+export function applyDictionaryTopColorsToPanel(setting: PanelSettings): PanelSettings {
+  const top = resolvePaneColors(setting, setting.dictionaryDefinitionColors)
+  return {
+    ...setting,
+    backgroundColor: top.backgroundColor,
+    textColor: top.textColor,
+    accent1Color: top.accent1Color,
+    accent2Color: top.accent2Color
+  }
+}
+
+export function changePanelCategoryAndVersion(
+  setting: PanelSettings,
+  category: PanelCategory,
+  version: string
+): PanelSettings {
+  const wasDictionary = isBibleDictionaryPanel(setting)
+  const willBeDictionary =
+    category === PanelCategory.COMMENTARY && version === BIBLE_DICTIONARY_VERSION
+  let next: PanelSettings = { ...setting, category, version }
+
+  if (wasDictionary && !willBeDictionary) {
+    next = applyDictionaryTopColorsToPanel(next)
+  }
+  if (!wasDictionary && willBeDictionary) {
+    next = applyPanelColorsToDictionaryPanes(next)
+  }
+
+  return next
 }
 
 const LEGACY_PANEL_CATEGORIES: Record<string, PanelCategory> = {
