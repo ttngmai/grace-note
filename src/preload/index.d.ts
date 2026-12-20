@@ -42,6 +42,7 @@ declare global {
       findLexicalCodeFromBible: FindLexicalCodeFromBible
       findKeywordFromHymn: FindKeywordFromHymn
       findHymnNumberAndTitle: FindHymnNumberAndTitle
+      themeDictionary: import('@shared/types.js').ThemeDictionaryAPI
       findThemeById: FindThemeById
       findThemeIdAndWord: FindThemeIdAndWord
       getAudioFilePath: (fileName: string) => Promise<string>

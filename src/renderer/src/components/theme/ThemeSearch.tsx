@@ -117,6 +117,7 @@ export default function ThemeSearch(): JSX.Element {
         ref={keywordInputRef}
         type="text"
         value={keyword}
+        placeholder="주제"
         onChange={(e) => {
           setKeyword(e.target.value)
           // 사용자가 검색어를 바꾸면 자동 호출 정지 해제

@@ -176,3 +176,24 @@ export type ScoreViewMode = 'imageMode' | 'textMode'
 export type FindThemeById = (id: number) => Promise<Theme | null>
 
 export type FindThemeIdAndWord = () => Promise<ThemeIdAndWord[]>
+
+export type ThemeTopic = {
+  id: number
+  title: string
+  code: string | null
+  pronunciation: string
+  original: string
+}
+export type ThemeWord = {
+  code: string
+  original: string
+  pronunciation: string
+  definition: string
+}
+export type ThemeVerse = { reference: string; text: string; highlights: number[] }
+export type ThemeDictionaryAPI = {
+  list: (section: 'old' | 'new') => Promise<ThemeTopic[]>
+  words: (id: number) => Promise<ThemeWord[]>
+  verses: (section: 'old' | 'new', code: string) => Promise<ThemeVerse[]>
+  reference: (label: string) => Promise<ThemeVerse[]>
+}
