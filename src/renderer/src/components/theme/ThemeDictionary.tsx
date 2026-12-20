@@ -97,7 +97,7 @@ function Topics({
                 css={[
                   tw`inline-flex h-32pxr shrink-0 items-center rounded-md border border-solid border-gray-400 bg-white px-8pxr text-sm text-gray-900 hover:border-blue-500 hover:bg-blue-50`,
                   section === s &&
-                    tw`border-transparent bg-gradient-to-r from-blue-500 via-blue-600 to-blue-700 text-white shadow-lg shadow-blue-500/30 hover:border-transparent hover:from-blue-600 hover:via-blue-700 hover:to-blue-800 hover:shadow-blue-500/40`
+                    tw`border-transparent bg-gradient-to-r from-blue-500 via-blue-600 to-blue-700 text-white shadow-[0_2px_4px_-1px] shadow-blue-500/30 hover:border-transparent hover:from-blue-600 hover:via-blue-700 hover:to-blue-800 hover:shadow-blue-500/40`
                 ]}
                 onClick={() => {
                   onSectionChange(s)

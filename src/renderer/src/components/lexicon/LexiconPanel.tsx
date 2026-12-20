@@ -133,7 +133,7 @@ export default function LexiconPanel({
                 css={[
                   tw`min-w-28pxr h-24pxr px-8pxr rounded-md border text-[13px] font-bold`,
                   selected &&
-                    tw`bg-gradient-to-r from-blue-500 via-blue-600 to-blue-700 border-transparent text-white shadow-lg shadow-blue-500/30 hover:from-blue-600 hover:via-blue-700 hover:to-blue-800 hover:shadow-blue-500/40`,
+                    tw`bg-gradient-to-r from-blue-500 via-blue-600 to-blue-700 border-transparent text-white shadow-[0_2px_4px_-1px] shadow-blue-500/30 hover:from-blue-600 hover:via-blue-700 hover:to-blue-800 hover:shadow-blue-500/40`,
                   available &&
                     !selected &&
                     tw`bg-white border-solid border-gray-400 text-gray-900 hover:border-blue-500 hover:bg-blue-50`,
