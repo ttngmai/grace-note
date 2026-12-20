@@ -293,10 +293,10 @@ export default function BibleDictionaryPanel({
                   type="button"
                   aria-pressed={activeId === topic.id}
                   css={[
-                    tw`mx-1pxr my-1pxr flex w-[calc(100%-2px)] items-center justify-between gap-2 min-h-28pxr px-6pxr rounded-md border-l-2 border-transparent text-left select-none cursor-pointer transition-colors duration-150 hover:font-bold hover:text-red-600 aria-pressed:font-bold aria-pressed:text-red-600`,
+                    tw`mx-1pxr my-1pxr flex w-[calc(100%-2px)] items-center justify-between gap-2 min-h-28pxr px-6pxr rounded-md text-left select-none cursor-pointer transition-colors duration-150 hover:font-bold hover:text-red-600 aria-pressed:font-bold aria-pressed:text-red-600`,
                     testament === 'old'
-                      ? tw`bg-green-50 text-green-900 hover:bg-green-100 aria-pressed:border-green-600 aria-pressed:bg-green-100`
-                      : tw`bg-rose-50 text-rose-900 hover:bg-rose-100 aria-pressed:border-rose-600 aria-pressed:bg-rose-100`
+                      ? tw`bg-green-50 text-green-900 hover:bg-green-100 aria-pressed:bg-green-100`
+                      : tw`bg-rose-50 text-rose-900 hover:bg-rose-100 aria-pressed:bg-rose-100`
                   ]}
                   onClick={() => selectTopic(topic)}
                 >

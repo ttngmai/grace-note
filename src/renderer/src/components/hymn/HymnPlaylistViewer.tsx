@@ -63,9 +63,7 @@ function SortableItem({
       ref={setNodeRef}
       style={style}
       className={`group flex items-center gap-4pxr py-4pxr pr-8pxr rounded ${
-        isCurrent
-          ? 'bg-blue-500/10 border-l-2 border-blue-500'
-          : 'border-l-2 border-transparent hover:bg-black/5'
+        isCurrent ? 'bg-blue-500/10' : 'hover:bg-black/5'
       } ${isDragging ? 'opacity-50' : ''}`}
     >
       <div

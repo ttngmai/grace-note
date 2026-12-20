@@ -173,13 +173,13 @@ export default function BibleSelector(): JSX.Element {
 
   const isOldTestament = selectedBible.book != null && selectedBible.book <= 39
   const pickerItemStyle = (old: boolean, selected: boolean): TwStyle[] => [
-    tw`mx-1pxr my-1pxr flex items-center h-28pxr px-6pxr rounded-md border-l-2 border-transparent text-[14px] select-none cursor-pointer transition-colors duration-150 hover:font-bold hover:text-red-600`,
+    tw`mx-1pxr my-1pxr flex items-center h-28pxr px-6pxr rounded-md text-[14px] select-none cursor-pointer transition-colors duration-150 hover:font-bold hover:text-red-600`,
     old
       ? selected
-        ? tw`border-green-600 bg-green-100 font-bold text-red-600`
+        ? tw`bg-green-100 font-bold text-red-600`
         : tw`bg-green-50 text-green-900 hover:bg-green-100`
       : selected
-        ? tw`border-rose-600 bg-rose-100 font-bold text-red-600`
+        ? tw`bg-rose-100 font-bold text-red-600`
         : tw`bg-rose-50 text-rose-900 hover:bg-rose-100`
   ]
 
