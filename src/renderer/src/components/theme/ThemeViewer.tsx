@@ -3,12 +3,7 @@ import { parseRtfLikeToHtml } from '@renderer/utils/rtfParser'
 import { Theme } from '@shared/models'
 import { useAtomValue } from 'jotai'
 import { RefObject, useEffect, useMemo, useRef, useState } from 'react'
-import ThemeTextSizeSelector from './ThemeTextSizeSelector'
 import CustomSelect from '../common/CustomSelect'
-import Button from '../common/Button2'
-import { IconSettings } from '@tabler/icons-react'
-import ModalPortal from '@renderer/utils/ModalPortal'
-import ThemeViewerStylesModal from './ThemeViewerStylesModal'
 import { isLight } from '@renderer/utils/contrastColor'
 import tw from 'twin.macro'
 
@@ -23,7 +18,6 @@ export default function ThemeViewer(): JSX.Element {
 
   const [keywords, setKeywords] = useState<string[]>([])
   const [selectedKeyword, setSelectedKeyword] = useState<string | null>(null)
-  const [openStylesModal, setOpenStylesModal] = useState<boolean>(false)
 
   const { word_ko, word_en, name_type, mid_bracket } = theme || {}
 
@@ -71,65 +65,49 @@ export default function ThemeViewer(): JSX.Element {
   }, [selectedKeyword])
 
   return (
-    <>
+    <div
+      ref={containerRef}
+      className="flex flex-col h-full overflow-y-scroll"
+      style={{ backgroundColor: settings['theme'].backgroundColor }}
+    >
       <div
-        ref={containerRef}
-        className="flex flex-col h-full overflow-y-scroll"
+        ref={headerRef}
+        className="sticky top-0 flex-col p-16pxr"
         style={{ backgroundColor: settings['theme'].backgroundColor }}
       >
         <div
-          ref={headerRef}
-          className="sticky top-0 flex-col p-16pxr"
-          style={{ backgroundColor: settings['theme'].backgroundColor }}
+          className={`text-[${textSize}px]`}
+          css={[!isLight(settings['theme'].backgroundColor) && tw`text-white`]}
         >
-          <div className="flex items-center">
-            <div
-              className={`text-[${textSize}px]`}
-              css={[!isLight(settings['theme'].backgroundColor) && tw`text-white`]}
-            >
-              <span className="text-[1.5em] font-bold">{word_ko}</span>
-              {word_en && <span className="font-bold"> / {word_en}</span>}
-              {name_type && <span className="ml-[0.25rem]">{name_type}</span>}
-            </div>
-            <div className="flex items-center shrink-0 gap-8pxr w-fit ml-auto">
-              <ThemeTextSizeSelector />
-              <Button type="button" onClick={() => setOpenStylesModal(true)} size="icon">
-                <IconSettings size={18} />
-              </Button>
-            </div>
-          </div>
-          {keywords.length > 0 && (
-            <div className="mt-8pxr">
-              <CustomSelect
-                value={selectedKeyword || ''}
-                placeholder="선택"
-                itemList={keywords.map((keyword: string) => ({
-                  key: keyword,
-                  value: keyword,
-                  text: keyword
-                }))}
-                setValue={(value) => setSelectedKeyword(value)}
-              />
-            </div>
-          )}
+          <span className="text-[1.5em] font-bold">{word_ko}</span>
+          {word_en && <span className="font-bold"> / {word_en}</span>}
+          {name_type && <span className="ml-[0.25rem]">{name_type}</span>}
         </div>
-        {theme && (
-          <RichBibleContent
-            theme={theme}
-            backgroundColor={settings['theme'].backgroundColor}
-            color={settings['theme'].textColor}
-            textSize={textSize}
-            contentRef={contentRef}
-          />
+        {keywords.length > 0 && (
+          <div className="mt-8pxr">
+            <CustomSelect
+              value={selectedKeyword || ''}
+              placeholder="선택"
+              itemList={keywords.map((keyword: string) => ({
+                key: keyword,
+                value: keyword,
+                text: keyword
+              }))}
+              setValue={(value) => setSelectedKeyword(value)}
+            />
+          </div>
         )}
       </div>
-
-      {openStylesModal && (
-        <ModalPortal>
-          <ThemeViewerStylesModal onClose={() => setOpenStylesModal(false)} />
-        </ModalPortal>
+      {theme && (
+        <RichBibleContent
+          theme={theme}
+          backgroundColor={settings['theme'].backgroundColor}
+          color={settings['theme'].textColor}
+          textSize={textSize}
+          contentRef={contentRef}
+        />
       )}
-    </>
+    </div>
   )
 }
 

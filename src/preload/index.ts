@@ -66,6 +66,12 @@ try {
       ipcRenderer.invoke('findKeywordFromHymn', ...args),
     findHymnNumberAndTitle: (...args: Parameters<FindHymnNumberAndTitle>) =>
       ipcRenderer.invoke('findHymnNumberAndTitle', ...args),
+    themeDictionary: {
+      list: (section) => ipcRenderer.invoke('themeDictionary:list', section),
+      words: (id) => ipcRenderer.invoke('themeDictionary:words', id),
+      verses: (section, code) => ipcRenderer.invoke('themeDictionary:verses', section, code),
+      reference: (label) => ipcRenderer.invoke('themeDictionary:reference', label)
+    } satisfies import('@shared/types.js').ThemeDictionaryAPI,
     findThemeById: (...args: Parameters<FindThemeById>) =>
       ipcRenderer.invoke('findThemeById', ...args),
     findThemeIdAndWord: (...args: Parameters<FindThemeIdAndWord>) =>

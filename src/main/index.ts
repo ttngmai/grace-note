@@ -1,3 +1,4 @@
+import { themeDictionary } from './repository/ThemeDictionary.js'
 import {
   app,
   shell,
@@ -282,6 +283,9 @@ app.whenReady().then(() => {
   ipcMain.handle('findHymnNumberAndTitle', (_, ...args: Parameters<FindHymnNumberAndTitle>) =>
     findHymnNumberAndTitle(...args)
   )
+  for (const [name, handler] of Object.entries(themeDictionary)) {
+    ipcMain.handle('themeDictionary:' + name, (_, ...args) => Reflect.apply(handler, null, args))
+  }
   ipcMain.handle('findThemeById', (_, ...args: Parameters<FindThemeById>) => findThemeById(...args))
   ipcMain.handle('findThemeIdAndWord', (_, ...args: Parameters<FindThemeIdAndWord>) =>
     findThemeIdAndWord(...args)
