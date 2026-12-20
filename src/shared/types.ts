@@ -34,6 +34,13 @@ export type PanelLayout = {
   mergeRange?: { startRow: number; startCol: number; endRow: number; endCol: number }
 }
 
+export type PanelColorSet = {
+  backgroundColor?: string
+  textColor?: string
+  accent1Color?: string
+  accent2Color?: string
+}
+
 export type PanelSettings = {
   id: string
   isBase: boolean
@@ -43,6 +50,8 @@ export type PanelSettings = {
   textColor: string
   accent1Color?: string
   accent2Color?: string
+  dictionaryDefinitionColors?: PanelColorSet
+  dictionaryOccurrenceColors?: PanelColorSet
 }
 
 export type PanelGrid = {

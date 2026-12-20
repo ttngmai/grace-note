@@ -5,6 +5,7 @@ import { TwStyle } from 'twin.macro'
 import { useAtom, useAtomValue } from 'jotai'
 import { PANEL_CATEGORIES_AND_VERSIONS } from '@shared/constants'
 import { panelGridAtom, panelTitleSizeAtom } from '@renderer/store'
+import { changePanelCategoryAndVersion } from '@renderer/utils/panelUtils'
 
 type PanelCategorySelectorProps = {
   panelId: string
@@ -27,11 +28,7 @@ export default function PanelCategorySelector({
   ): void => {
     const newSettings = { ...panelGrid.settings }
     if (newSettings[id]) {
-      newSettings[id] = {
-        ...newSettings[id],
-        category: newCategory,
-        version: newVersion
-      }
+      newSettings[id] = changePanelCategoryAndVersion(newSettings[id], newCategory, newVersion)
       setPanelGrid({ ...panelGrid, settings: newSettings })
     }
   }

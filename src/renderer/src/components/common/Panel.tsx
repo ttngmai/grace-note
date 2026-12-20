@@ -8,7 +8,11 @@ import {
   LEXICON_EXPLANATION_VERSION
 } from '@shared/constants'
 import { PanelCategory, PanelLayout, PanelSettings } from '@shared/types'
-import { DEFAULT_PANEL_ACCENT_COLORS, supportsPanelAccentColors } from '@renderer/utils/panelUtils'
+import {
+  DEFAULT_PANEL_ACCENT_COLORS,
+  resolvePaneColors,
+  supportsPanelAccentColors
+} from '@renderer/utils/panelUtils'
 import PanelSettingsDropdown from './PanelSettingsDropdown'
 import PanelCategorySelector from './PanelCategorySelector'
 import Button from './Button'
@@ -69,11 +73,14 @@ const Panel: React.FC<PanelProps> = ({
         )
       case PanelCategory.COMMENTARY:
         if (version === BIBLE_DICTIONARY_VERSION) {
+          const definitionColors = resolvePaneColors(setting, setting.dictionaryDefinitionColors)
           return (
             <BibleDictionaryPanel
               panelId={id}
-              backgroundColor={backgroundColor}
-              textColor={textColor}
+              backgroundColor={definitionColors.backgroundColor}
+              textColor={definitionColors.textColor}
+              definitionColors={definitionColors}
+              occurrenceColors={resolvePaneColors(setting, setting.dictionaryOccurrenceColors)}
             />
           )
         }

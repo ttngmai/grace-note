@@ -12,11 +12,20 @@ import type {
 import { BIBLE_DICTIONARY_VERSION } from '@shared/constants'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import { useAtomValue } from 'jotai'
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode
+} from 'react'
 import CustomSelect from '../common/CustomSelect'
 import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels'
 import { Virtuoso } from 'react-virtuoso'
 import tw, { css } from 'twin.macro'
+import type { ResolvedPanelColors } from '@renderer/utils/panelUtils'
 
 const TESTAMENTS: Array<{ value: BibleDictionaryTestament; label: string }> = [
   { value: 'old', label: '구약' },
@@ -84,12 +93,28 @@ type BibleDictionaryPanelProps = {
   panelId: string
   backgroundColor: string
   textColor: string
+  definitionColors: ResolvedPanelColors
+  occurrenceColors: ResolvedPanelColors
+}
+
+function paneStyle(colors: ResolvedPanelColors): CSSProperties & {
+  '--panel-accent-1': string
+  '--panel-accent-2': string
+} {
+  return {
+    backgroundColor: colors.backgroundColor,
+    color: colors.textColor,
+    '--panel-accent-1': colors.accent1Color,
+    '--panel-accent-2': colors.accent2Color
+  }
 }
 
 export default function BibleDictionaryPanel({
   panelId,
   backgroundColor,
-  textColor
+  textColor,
+  definitionColors,
+  occurrenceColors
 }: BibleDictionaryPanelProps): JSX.Element {
   const panelTextSize = useAtomValue(panelTextSizeAtom)
   const goToVerse = useSearchBible()
@@ -336,7 +361,11 @@ export default function BibleDictionaryPanel({
               }}
             >
               <Panel defaultSize={definitionSize.current} minSize={20}>
-                <article key={entry.id} className="h-full overflow-y-auto px-3 py-2">
+                <article
+                  key={entry.id}
+                  className="h-full overflow-y-auto px-3 py-2"
+                  style={paneStyle(definitionColors)}
+                >
                   <h2 className="break-words text-[1.25em] font-bold">{entry.title}</h2>
                   {(entry.code || entry.pronunciation) && (
                     <p className="break-words text-[0.9em] opacity-80">
@@ -370,7 +399,11 @@ export default function BibleDictionaryPanel({
 
               <Panel defaultSize={100 - definitionSize.current} minSize={20}>
                 {activeReference ? (
-                  <section aria-label="해설 성구" className="flex h-full flex-col">
+                  <section
+                    aria-label="해설 성구"
+                    className="flex h-full flex-col"
+                    style={paneStyle(occurrenceColors)}
+                  >
                     <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 px-3 py-1">
                       <h3 className="text-sm font-semibold">{activeReference.reference}</h3>
                       <button
@@ -406,7 +439,11 @@ export default function BibleDictionaryPanel({
                     </div>
                   </section>
                 ) : (
-                  <section aria-label="성경 용례" className="flex h-full flex-col">
+                  <section
+                    aria-label="성경 용례"
+                    className="flex h-full flex-col"
+                    style={paneStyle(occurrenceColors)}
+                  >
                     <h3 className="shrink-0 px-3 py-1 text-sm font-semibold">
                       성경 용례 {entry.occurrences.length.toLocaleString()}건
                     </h3>
@@ -497,15 +534,9 @@ function DictionaryOccurrence({
   return (
     <div className="break-words px-3 py-1">
       <DictionaryVerseLink {...occurrence} goToVerse={goToVerse} />
-      {occurrence.markedText.split(/(\[[^[\]]+\])/u).map((part, index) =>
-        index % 2 === 0 ? (
-          part
-        ) : (
-          <mark key={index} className="rounded-sm bg-amber-100 text-amber-950">
-            {part}
-          </mark>
-        )
-      )}
+      {occurrence.markedText
+        .split(/(\[[^[\]]+\])/u)
+        .map((part, index) => (index % 2 === 0 ? part : <mark key={index}>{part}</mark>))}
     </div>
   )
 }
