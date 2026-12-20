@@ -129,7 +129,7 @@ export function handleVersionChange(): void {
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
     title: 'Grace Note',
-    width: 1200,
+    width: 1220,
     height: 670,
     show: false,
     autoHideMenuBar: true,
