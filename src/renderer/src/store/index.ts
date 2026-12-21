@@ -168,10 +168,36 @@ export const playingAtom = createPersistentAtom<boolean>('playing', false)
 
 export const themeAtom = createPersistentAtom<Theme | null>('theme', null)
 export const themeTextSizeAtom = createPersistentAtom<number>('themeTextSize', 16)
-export const themeViewerAtom = createPersistentAtom<Record<string, ViewerSettings>>('themeViewer', {
+
+const themeViewerDefaults: Record<string, ViewerSettings> = {
   themeIndex: { backgroundColor: '#fff', textColor: '#000' },
-  theme: { backgroundColor: '#fff', textColor: '#000' }
-})
+  theme: { backgroundColor: '#fff', textColor: '#000' },
+  themeVerses: { backgroundColor: '#fff', textColor: '#000' }
+}
+
+function loadThemeViewer(): Record<string, ViewerSettings> {
+  const stored = window.electron.store.get('themeViewer') as
+    | Record<string, ViewerSettings>
+    | undefined
+  if (!stored) return themeViewerDefaults
+
+  const theme = stored.theme ?? themeViewerDefaults.theme
+  const migrated = {
+    themeIndex: stored.themeIndex ?? themeViewerDefaults.themeIndex,
+    theme,
+    themeVerses: stored.themeVerses ?? { ...theme }
+  }
+
+  if (!stored.themeIndex || !stored.theme || !stored.themeVerses) {
+    window.electron.store.set('themeViewer', migrated)
+  }
+  return migrated
+}
+
+export const themeViewerAtom = createPersistentAtom<Record<string, ViewerSettings>>(
+  'themeViewer',
+  loadThemeViewer()
+)
 
 // 플레이리스트 뷰어(좌측 영역)의 배경/글자 색
 export const playlistViewerAtom = createPersistentAtom<Record<string, ViewerSettings>>(

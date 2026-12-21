@@ -55,7 +55,10 @@ export default function ThemePage(): JSX.Element {
 
       {openStylesModal && (
         <ModalPortal>
-          <ThemeViewerStylesModal onClose={() => setOpenStylesModal(false)} />
+          <ThemeViewerStylesModal
+            dictionary={dictionary}
+            onClose={() => setOpenStylesModal(false)}
+          />
         </ModalPortal>
       )}
     </div>
