@@ -4,9 +4,18 @@ import { Panel, PanelGroup, type ImperativePanelGroupHandle } from 'react-resiza
 import { useAtomValue } from 'jotai'
 import { themeViewerAtom, themeTextSizeAtom } from '@renderer/store'
 import { isLight } from '@renderer/utils/contrastColor'
-import type { ThemeTopic, ThemeVerse, ThemeWord } from '@shared/types'
+import type { ThemeTopic, ThemeVerse, ThemeWord, ViewerSettings } from '@shared/types'
 import ColumnResizeHandle from '../common/ColumnResizeHandle'
 import tw from 'twin.macro'
+
+const DEFAULT_COLORS: ViewerSettings = { backgroundColor: '#fff', textColor: '#000' }
+
+function paneColors(
+  settings: Record<string, ViewerSettings>,
+  id: 'themeIndex' | 'theme' | 'themeVerses'
+): ViewerSettings {
+  return settings[id] ?? (id === 'themeVerses' ? settings.theme : undefined) ?? DEFAULT_COLORS
+}
 
 const api = window.context.themeDictionary
 type Section = 'old' | 'new'
@@ -40,12 +49,8 @@ function useRows<T>(load: () => Promise<T[]>) {
 
 export default function ThemeDictionary(): JSX.Element {
   const [section, setSection] = useState<Section>('old')
-  const { backgroundColor, textColor } = useAtomValue(themeViewerAtom).theme
   return (
-    <div
-      className="flex flex-col flex-1 min-h-0 h-full"
-      style={{ backgroundColor, color: textColor }}
-    >
+    <div className="flex flex-col flex-1 min-h-0 h-full">
       <Topics section={section} onSectionChange={setSection} />
     </div>
   )
@@ -64,8 +69,10 @@ function Topics({
   const [id, select] = useState<number>()
   const listRef = useRef<VirtuosoHandle>(null)
   const panelGroupRef = useRef<ImperativePanelGroupHandle>(null)
-  const { backgroundColor } = useAtomValue(themeViewerAtom).theme
-  const light = isLight(backgroundColor)
+  const settings = useAtomValue(themeViewerAtom)
+  const indexColors = paneColors(settings, 'themeIndex')
+  const themeColors = paneColors(settings, 'theme')
+  const light = isLight(indexColors.backgroundColor)
   const prefix = section === 'old' ? 'H' : 'G'
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -87,7 +94,10 @@ function Topics({
   return (
     <PanelGroup ref={panelGroupRef} direction="horizontal" className="h-full w-full">
       <Panel defaultSize={100 / 3} minSize={15} className="min-w-0">
-        <div className="flex flex-col h-full">
+        <div
+          className="flex flex-col h-full"
+          style={{ backgroundColor: indexColors.backgroundColor, color: indexColors.textColor }}
+        >
           <div className="flex items-center gap-1 px-16pxr pt-8pxr">
             {(['old', 'new'] as const).map((s) => (
               <button
@@ -128,7 +138,7 @@ function Topics({
             itemContent={(_, t) => (
               <button
                 css={[
-                  tw`flex items-center justify-between w-full h-28pxr py-4pxr px-16pxr text-[14px] text-left select-none cursor-pointer hover:font-bold`,
+                  tw`flex items-center justify-between w-full h-28pxr py-4pxr px-16pxr text-[14px] text-left text-inherit select-none cursor-pointer hover:font-bold`,
                   light ? tw`hover:text-red-600` : tw`hover:text-white`,
                   t === topic && (light ? tw`font-bold text-red-600` : tw`font-bold text-white`)
                 ]}
@@ -146,7 +156,12 @@ function Topics({
         {topic ? (
           <Article key={topic.id} topic={topic} section={section} />
         ) : (
-          <p className="p-16pxr">{message || '검색 결과가 없습니다.'}</p>
+          <p
+            className="h-full p-16pxr"
+            style={{ backgroundColor: themeColors.backgroundColor, color: themeColors.textColor }}
+          >
+            {message || '검색 결과가 없습니다.'}
+          </p>
         )}
       </Panel>
     </PanelGroup>
@@ -155,14 +170,17 @@ function Topics({
 
 function Article({ topic, section }: { topic: ThemeTopic; section: Section }): JSX.Element {
   const size = useAtomValue(themeTextSizeAtom)
-  const { backgroundColor } = useAtomValue(themeViewerAtom).theme
+  const { backgroundColor, textColor } = paneColors(useAtomValue(themeViewerAtom), 'theme')
   const light = isLight(backgroundColor)
   const load = useMemo(() => () => api.words(topic.id), [topic.id])
   const { rows, message } = useRows(load)
   const [target, setTarget] = useState({ code: '', label: '' })
   const code = target.code || rows?.[0]?.code
   return (
-    <div className="flex flex-col h-full min-w-0" style={{ fontSize: size, lineHeight: 1.75 }}>
+    <div
+      className="flex flex-col h-full min-w-0"
+      style={{ fontSize: size, lineHeight: 1.75, backgroundColor, color: textColor }}
+    >
       <div className="overflow-y-auto flex-1 p-16pxr select-text">
         <h2 className="font-bold text-[1.4em]">{topic.title}</h2>
         {message}
@@ -256,11 +274,14 @@ function Verses({
     [label, section, code]
   )
   const { rows, message } = useRows(load)
-  const { backgroundColor } = useAtomValue(themeViewerAtom).theme
+  const { backgroundColor, textColor } = paneColors(useAtomValue(themeViewerAtom), 'themeVerses')
   const light = isLight(backgroundColor)
   return (
-    <div className="border-t flex flex-col px-16pxr select-text" style={{ height: '30%' }}>
-      <div className="font-bold">
+    <div
+      className="border-t flex flex-col min-h-0 select-text"
+      style={{ height: '30%', backgroundColor, color: textColor }}
+    >
+      <div className="font-bold px-16pxr">
         {label ? (
           <span className={light ? 'text-red-600' : 'text-red-300'}>{label}</span>
         ) : (
@@ -279,12 +300,14 @@ function Verses({
           rows && ' (' + rows.length + ')'
         )}
       </div>
-      {message || (
+      {message ? (
+        <div className="px-16pxr">{message}</div>
+      ) : (
         <Virtuoso
-          style={{ flex: 1 }}
+          className="min-h-0 flex-1"
           data={rows || []}
           itemContent={(_, v: ThemeVerse) => (
-            <p>
+            <p className="px-16pxr">
               <strong className={light ? 'text-red-600' : 'text-red-300'}>{v.reference} </strong>
               {[0, ...v.highlights].map((start, i) =>
                 i % 2 ? (
