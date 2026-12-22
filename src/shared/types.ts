@@ -206,3 +206,8 @@ export type ThemeDictionaryAPI = {
   verses: (section: 'old' | 'new', code: string) => Promise<ThemeVerse[]>
   reference: (label: string) => Promise<ThemeVerse[]>
 }
+export type StrongEntry = { code: string; word: string; pronunciation: string; definition: string }
+export type FindStrongData = (
+  code: string,
+  mode: 'passages' | 'synonyms'
+) => Promise<{ content: string; entries: StrongEntry[] }>
