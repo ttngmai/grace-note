@@ -45,6 +45,13 @@ export const requestedColumnSizesAtom = atom<number[] | null>(null)
 export const panelTitleSizeAtom = createPersistentAtom<number>('panelTitleSize', 14)
 export const panelTextSizeAtom = createPersistentAtom<number>('panelTextSize', 16)
 export const hasAutoScrolledBasePanelAtom = atom<boolean>(false)
+export const panelNavHoverAtom = atom<{
+  panelId: string | null
+  columnIndex: number | null
+}>({
+  panelId: null,
+  columnIndex: null
+})
 
 export const bookAtom = createPersistentAtom<number>('book', 1)
 export const chapterAtom = createPersistentAtom<number>('chapter', 1)

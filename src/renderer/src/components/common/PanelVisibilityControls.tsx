@@ -1,6 +1,6 @@
 import React from 'react'
 import { useAtom } from 'jotai'
-import { panelGridAtom } from '@renderer/store'
+import { panelGridAtom, panelNavHoverAtom } from '@renderer/store'
 import tw, { css } from 'twin.macro'
 import { PanelLayout } from '@shared/types'
 import { mergePanels, unmergePanel } from '@renderer/utils/panelUtils'
@@ -10,7 +10,12 @@ import { IconEye, IconEyeClosed } from '@tabler/icons-react'
 
 const PanelVisibilityControls: React.FC = () => {
   const [panelGrid, setPanelGrid] = useAtom(panelGridAtom)
+  const [panelNavHover, setPanelNavHover] = useAtom(panelNavHoverAtom)
   const { panels, settings } = panelGrid
+
+  const resetPanelNavHover = (): void => {
+    setPanelNavHover({ panelId: null, columnIndex: null })
+  }
 
   const gridButtons: (PanelLayout | null)[][] = Array.from({ length: PANEL_ROWS }, () =>
     Array(PANEL_COLUMNS).fill(null)
@@ -116,11 +121,14 @@ const PanelVisibilityControls: React.FC = () => {
             const visibleEndCol = isMaster ? mergeRange.endCol + 1 : 0
 
             const visibleInCol = columnPanels.filter((p) => p.state !== 'hidden')
+            const isHovered = panelNavHover.panelId === id
 
             return (
               <button
                 key={id}
                 type="button"
+                onMouseEnter={() => setPanelNavHover({ panelId: id, columnIndex: null })}
+                onMouseLeave={resetPanelNavHover}
                 onClick={() => {
                   if (state === 'master') {
                     handleUnmerge(panel)
@@ -132,6 +140,7 @@ const PanelVisibilityControls: React.FC = () => {
                 }}
                 css={[
                   tw`w-32pxr h-full border border-gray-500 text-sm`,
+                  isHovered && tw`border-blue-600 outline outline-2 outline-blue-600`,
                   state === 'hidden'
                     ? css`
                         background-image: repeating-linear-gradient(
@@ -173,14 +182,20 @@ const PanelVisibilityControls: React.FC = () => {
         {Array.from({ length: PANEL_COLUMNS }).map((_, colIdx) => {
           const panelsInCol = panels.filter((p) => p.col === colIdx)
           const isHidden = panelsInCol.every((p) => p.state === 'hidden')
+          const isHovered = panelNavHover.columnIndex === colIdx
 
           return (
             <button
               key={`hide-col-${colIdx}`}
               aria-label={`${colIdx + 1}열 ${isHidden ? '표시' : '숨기기'}`}
               type="button"
+              onMouseEnter={() => setPanelNavHover({ panelId: null, columnIndex: colIdx })}
+              onMouseLeave={resetPanelNavHover}
               onClick={() => toggleVisibility(colIdx)}
-              css={[tw`flex justify-center w-32pxr h-full border border-gray-500 text-sm`]}
+              css={[
+                tw`flex justify-center w-32pxr h-full border border-gray-500 text-sm`,
+                isHovered && tw`border-blue-600 outline outline-2 outline-blue-600`
+              ]}
             >
               {isHidden ? <IconEyeClosed stroke={1} /> : <IconEye stroke={1} />}
             </button>

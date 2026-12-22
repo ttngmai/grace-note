@@ -1,4 +1,5 @@
 import tw from 'twin.macro'
+import { useAtomValue } from 'jotai'
 import { useSortable } from '@dnd-kit/sortable'
 import { IconGripVertical } from '@tabler/icons-react'
 import {
@@ -13,6 +14,7 @@ import {
   resolvePaneColors,
   supportsPanelAccentColors
 } from '@renderer/utils/panelUtils'
+import { panelNavHoverAtom } from '@renderer/store'
 import PanelSettingsDropdown from './PanelSettingsDropdown'
 import PanelCategorySelector from './PanelCategorySelector'
 import Button from './Button'
@@ -29,20 +31,22 @@ type PanelProps = {
   setting: PanelSettings
   isOverlay?: boolean
   isDragging?: boolean
-  isOver?: boolean
 }
 
 const Panel: React.FC<PanelProps> = ({
   layout,
   setting,
   isOverlay = false,
-  isDragging = false,
-  isOver = false
+  isDragging = false
 }: PanelProps) => {
+  const panelNavHover = useAtomValue(panelNavHoverAtom)
+
   if (layout.state === 'hidden') return null
 
   const { id } = layout
   const { isBase, category, version, backgroundColor, textColor } = setting
+  const isHighlighted =
+    !isOverlay && (panelNavHover.panelId === id || panelNavHover.columnIndex === layout.col)
 
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform } = isOverlay
     ? {
@@ -137,7 +141,7 @@ const Panel: React.FC<PanelProps> = ({
         ref={setNodeRef}
         css={[
           tw`flex flex-col h-full border rounded bg-gray-200 shadow`,
-          isOver ? tw`border-blue-600` : undefined
+          isHighlighted ? tw`border-blue-600` : undefined
         ]}
         style={style}
       ></div>
@@ -148,9 +152,10 @@ const Panel: React.FC<PanelProps> = ({
     <div
       ref={!isOverlay ? setNodeRef : undefined}
       className="panel-rich-text"
+      data-panel-id={id}
       css={[
         tw`flex flex-col h-full border rounded shadow`,
-        isOver ? tw`border-blue-600` : undefined
+        isHighlighted ? tw`border-blue-600` : undefined
       ]}
       style={style}
     >
