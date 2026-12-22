@@ -177,19 +177,14 @@ export default function BibleSelector(): JSX.Element {
     pickerItemBaseStyle,
     old
       ? selected
-        ? tw`bg-green-100 font-bold text-red-600`
-        : tw`bg-green-50 text-green-900 hover:bg-green-100`
+        ? tw`bg-green-200 font-bold text-red-600`
+        : tw`bg-green-100 text-green-900 hover:bg-green-200`
       : selected
-        ? tw`bg-rose-100 font-bold text-red-600`
-        : tw`bg-rose-50 text-rose-900 hover:bg-rose-100`
+        ? tw`bg-rose-200 font-bold text-red-600`
+        : tw`bg-rose-100 text-rose-900 hover:bg-rose-200`
   ]
 
-  const chapterVerseItemStyle = (selected: boolean): TwStyle[] => [
-    pickerItemBaseStyle,
-    selected
-      ? tw`bg-blue-100 font-bold text-red-600`
-      : tw`bg-blue-50 text-blue-700 hover:bg-blue-100`
-  ]
+  const selectedBookIsOld = selectedBible.book != null && selectedBible.book <= 39
 
   return (
     <div className="flex items-center gap-6pxr">
@@ -303,7 +298,7 @@ export default function BibleSelector(): JSX.Element {
                         scrollTargetRef.current = null
                         setSelectedBible({ ...selectedBible, chapter: el.chapter, verse: null })
                       }}
-                      css={chapterVerseItemStyle(el.chapter === selectedBible.chapter)}
+                      css={pickerItemStyle(selectedBookIsOld, el.chapter === selectedBible.chapter)}
                     >
                       {`${el.chapter}${el.book !== 19 ? '장' : '편'}`}
                     </li>
@@ -326,7 +321,7 @@ export default function BibleSelector(): JSX.Element {
                           setOpenBookSelector(false)
                         }
                       }}
-                      css={chapterVerseItemStyle(index + 1 === selectedBible.verse)}
+                      css={pickerItemStyle(selectedBookIsOld, index + 1 === selectedBible.verse)}
                     >
                       {`${index + 1}절`}
                     </li>

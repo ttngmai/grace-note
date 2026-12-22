@@ -82,7 +82,7 @@ export default function BibleRangeSelector({
           variant="outline"
           sx={
             resolveBibleRange(Number(start), Number(end)) === 'OT'
-              ? tw`w-40pxr rounded-none border-2 border-blue-500 bg-green-100 hover:bg-green-200 font-bold text-blue-600`
+              ? tw`w-40pxr rounded-none border-2 border-blue-500 bg-green-200 hover:bg-green-200 font-bold text-blue-600`
               : tw`w-40pxr rounded-none border-2 border-blue-500 bg-green-100 hover:bg-green-200`
           }
         >
@@ -97,8 +97,8 @@ export default function BibleRangeSelector({
           variant="outline"
           sx={
             resolveBibleRange(Number(start), Number(end)) === 'NT'
-              ? tw`w-40pxr rounded-l-none border-2 border-l-0 border-blue-500 bg-red-100 hover:bg-red-200 font-bold text-blue-600`
-              : tw`w-40pxr rounded-l-none border-2 border-l-0 border-blue-500 bg-red-100 hover:bg-red-200`
+              ? tw`w-40pxr rounded-l-none border-2 border-l-0 border-blue-500 bg-rose-200 hover:bg-rose-200 font-bold text-blue-600`
+              : tw`w-40pxr rounded-l-none border-2 border-l-0 border-blue-500 bg-rose-100 hover:bg-rose-200`
           }
         >
           신약
@@ -109,8 +109,8 @@ export default function BibleRangeSelector({
         <Popover.Trigger
           css={[
             start === 1 && end === 66 && tw`bg-amber-100`,
-            start === 1 && end === 39 && tw`bg-green-100`,
-            start === 40 && end === 66 && tw`bg-red-100`,
+            start === 1 && end === 39 && tw`bg-green-200`,
+            start === 40 && end === 66 && tw`bg-rose-200`,
             tw`h-32pxr px-8pxr py-4pxr border-2 border-blue-500 text-[14px] rounded-md shadow-sm`
           ]}
         >

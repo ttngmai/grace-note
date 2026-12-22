@@ -95,7 +95,7 @@ export default function BibleVerseViewer(): JSX.Element {
           tw`min-w-0 overflow-hidden`,
           searchRange === 'ALL' && tw`!bg-amber-100`,
           searchRange === 'OT' && tw`!bg-green-100`,
-          searchRange === 'NT' && tw`!bg-red-100`
+          searchRange === 'NT' && tw`!bg-rose-100`
         ]}
         style={{ backgroundColor: settings['keywordMatchedVerses'].backgroundColor }}
       >
