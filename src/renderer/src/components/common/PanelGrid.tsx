@@ -22,6 +22,7 @@ import {
 } from '@dnd-kit/core'
 import { SortableContext, rectSwappingStrategy } from '@dnd-kit/sortable'
 import Panel from './Panel'
+import PanelNavHighlightOverlay from './PanelNavHighlightOverlay'
 import ColumnResizeHandle from './ColumnResizeHandle'
 import { swapPanelPositions } from '@renderer/utils/panelUtils'
 import { PanelLayout } from '@shared/types'
@@ -35,6 +36,7 @@ export default function PanelGrid(): JSX.Element {
   const [columnSizes, setColumnSizes] = useAtom(columnSizesAtom)
   const [requestedColumnSizes, setRequestedColumnSizes] = useAtom(requestedColumnSizesAtom)
   const panelGroupRef = useRef<ImperativePanelGroupHandle>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
   const { panels, settings } = panelGrid
   const visibleCols = useVisibleCols()
 
@@ -90,7 +92,7 @@ export default function PanelGrid(): JSX.Element {
       onDragEnd={handleDragEnd}
     >
       <SortableContext items={panels.map((p) => p.id)} strategy={rectSwappingStrategy}>
-        <div className="flex flex-col w-full">
+        <div ref={containerRef} className="relative flex flex-col w-full">
           <div className="flex gap-[4px] w-full">
             {columnSelectorState.visible &&
               visibleCols.map(({ colIndex }, visibleIndex) => (
@@ -129,7 +131,6 @@ export default function PanelGrid(): JSX.Element {
                       if (!layout) return null
 
                       const isDragging = layout.id === activeId
-                      const isOver = layout.id === overId
 
                       return (
                         <ResizablePanel key={layout.id} defaultSize={50} order={rowIndex}>
@@ -137,7 +138,6 @@ export default function PanelGrid(): JSX.Element {
                             layout={layout}
                             setting={settings[layout.id]}
                             isDragging={isDragging}
-                            isOver={isOver}
                           />
                         </ResizablePanel>
                       )
@@ -150,6 +150,11 @@ export default function PanelGrid(): JSX.Element {
               </React.Fragment>
             ))}
           </PanelGroup>
+          <PanelNavHighlightOverlay
+            containerRef={containerRef}
+            panels={panels}
+            dropTargetId={overId && overId !== activeId ? overId : null}
+          />
         </div>
       </SortableContext>
 
