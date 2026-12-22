@@ -18,6 +18,7 @@ import PanelCategorySelector from './PanelCategorySelector'
 import Button from './Button'
 import BiblePanel from '../bible/BiblePanel'
 import BibleDictionaryPanel from '../commentary/BibleDictionaryPanel'
+import StrongTabs from '../commentary/StrongTabs'
 import CommentaryPanel from '../commentary/CommentaryPanel'
 import CodedBiblePanel from '../bible/CodedBiblePanel'
 import LexiconPanel from '../lexicon/LexiconPanel'
@@ -81,6 +82,15 @@ const Panel: React.FC<PanelProps> = ({
               textColor={definitionColors.textColor}
               definitionColors={definitionColors}
               occurrenceColors={resolvePaneColors(setting, setting.dictionaryOccurrenceColors)}
+            />
+          )
+        }
+        if (version === '성경관주') {
+          return (
+            <StrongTabs
+              panelId={id}
+              top={resolvePaneColors(setting, setting.dictionaryDefinitionColors)}
+              bottom={resolvePaneColors(setting, setting.dictionaryOccurrenceColors)}
             />
           )
         }

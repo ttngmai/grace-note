@@ -97,7 +97,7 @@ type BibleDictionaryPanelProps = {
   occurrenceColors: ResolvedPanelColors
 }
 
-function paneStyle(colors: ResolvedPanelColors): CSSProperties & {
+export function paneStyle(colors: ResolvedPanelColors): CSSProperties & {
   '--panel-accent-1': string
   '--panel-accent-2': string
 } {
@@ -524,7 +524,7 @@ function DictionaryCommentary({
   return <>{parts}</>
 }
 
-function DictionaryOccurrence({
+export function DictionaryOccurrence({
   occurrence,
   goToVerse
 }: {

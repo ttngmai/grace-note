@@ -1,7 +1,10 @@
 import BetterSqlite3 from 'better-sqlite3'
 import { app } from 'electron'
 import path from 'node:path'
+import { normalizeLexicalCode } from '@shared/lexicalCode.js'
 import type {
+  FindStrongData,
+  StrongEntry,
   BibleDictionaryBook,
   BibleDictionaryEntry,
   BibleDictionaryOccurrence,
@@ -130,6 +133,45 @@ export const findBibleDictionaryReference: FindBibleDictionaryReference = async 
         text
       }))
     }
+  } finally {
+    db.close()
+  }
+}
+
+export const findStrongData: FindStrongData = async (raw, mode) => {
+  const code = normalizeLexicalCode(raw).replace(/^([HG])0+(?=\d)/, '$1')
+  const root = app.isPackaged ? process.resourcesPath : path.join(app.getAppPath(), 'src')
+  const db = new BetterSqlite3(path.join(root, 'database', 'dictionary', '성구사전.db'), {
+    readonly: true,
+    fileMustExist: true
+  })
+  try {
+    if (mode === 'passages') {
+      const row = db.prepare('SELECT content FROM passages WHERE code=?').get(code) as
+        | { content: string }
+        | undefined
+      return { content: row?.content ?? '', entries: [] }
+    }
+    const row = db.prepare('SELECT synonyms FROM entries WHERE code=?').get(code) as
+      | { synonyms: string }
+      | undefined
+    const codes = [
+      ...new Set(
+        (row?.synonyms || '')
+          .split(',')
+          .filter(Boolean)
+          .map((number) => code[0] + number)
+      )
+    ]
+    if (!codes.length) return { entries: [], content: '' }
+    const entries = db
+      .prepare(
+        'SELECT code,word,pronunciation,definition FROM entries WHERE code IN (' +
+          codes.map(() => '?').join(',') +
+          ') ORDER BY CAST(substr(code,2) AS INTEGER),code'
+      )
+      .all(...codes) as StrongEntry[]
+    return { entries, content: '' }
   } finally {
     db.close()
   }

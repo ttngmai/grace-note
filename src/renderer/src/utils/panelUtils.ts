@@ -16,11 +16,10 @@ export function supportsPanelAccentColors(category: PanelCategory): boolean {
   return category === PanelCategory.COMMENTARY || category === PanelCategory.LEXICON
 }
 
-export function isBibleDictionaryPanel(
-  setting: Pick<PanelSettings, 'category' | 'version'>
-): boolean {
+export function hasSplitPaneColors(setting: Pick<PanelSettings, 'category' | 'version'>): boolean {
   return (
-    setting.category === PanelCategory.COMMENTARY && setting.version === BIBLE_DICTIONARY_VERSION
+    setting.category === PanelCategory.COMMENTARY &&
+    (setting.version === BIBLE_DICTIONARY_VERSION || setting.version === '성경관주')
   )
 }
 
@@ -78,9 +77,8 @@ export function changePanelCategoryAndVersion(
   category: PanelCategory,
   version: string
 ): PanelSettings {
-  const wasDictionary = isBibleDictionaryPanel(setting)
-  const willBeDictionary =
-    category === PanelCategory.COMMENTARY && version === BIBLE_DICTIONARY_VERSION
+  const wasDictionary = hasSplitPaneColors(setting)
+  const willBeDictionary = hasSplitPaneColors({ category, version })
   let next: PanelSettings = { ...setting, category, version }
 
   if (wasDictionary && !willBeDictionary) {

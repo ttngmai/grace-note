@@ -9,7 +9,7 @@ import tw, { css } from 'twin.macro'
 import { panelGridAtom } from '@renderer/store'
 import {
   DEFAULT_PANEL_ACCENT_COLORS,
-  isBibleDictionaryPanel,
+  hasSplitPaneColors,
   resolvePaneColors,
   resolvePanelColors,
   supportsPanelAccentColors
@@ -73,7 +73,7 @@ export default function PanelStylesModal({
   const setting = panelGrid.settings[panelId]
   if (!setting) return null
 
-  const dictionary = isBibleDictionaryPanel(setting)
+  const dictionary = hasSplitPaneColors(setting)
   const colors = supportsPanelAccentColors(setting.category)
     ? [...PANEL_COLORS, ...ACCENT_COLORS]
     : PANEL_COLORS
@@ -84,6 +84,11 @@ export default function PanelStylesModal({
       nextSetting[key] = color
     } else if (pane === 'definition') {
       nextSetting[key] = color
+      // Preserve the lower pane's inherited colors before changing the panel defaults.
+      nextSetting.dictionaryOccurrenceColors = resolvePaneColors(
+        setting,
+        setting.dictionaryOccurrenceColors
+      )
       nextSetting.dictionaryDefinitionColors = {
         ...setting.dictionaryDefinitionColors,
         [key]: color

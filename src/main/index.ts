@@ -21,6 +21,7 @@ import {
   FindHymn,
   FindLexicon,
   FindCommentary,
+  FindStrongData,
   FindBibleDictionaryEntry,
   FindBibleDictionaryReference,
   ListBibleDictionaryBooks,
@@ -44,6 +45,7 @@ import {
 } from './repository/HymnRepository.js'
 import icon from '../../resources/icon.ico?asset'
 import {
+  findStrongData,
   findBibleDictionaryEntry,
   findBibleDictionaryReference,
   listBibleDictionaryBooks,
@@ -255,6 +257,9 @@ app.whenReady().then(() => {
   ipcMain.handle('findBible', (_, ...args: Parameters<FindBible>) => findBible(...args))
   ipcMain.handle('listBibleDictionaryTopics', (_, ...args: Parameters<ListBibleDictionaryTopics>) =>
     listBibleDictionaryTopics(...args)
+  )
+  ipcMain.handle('findStrongData', (_, ...args: Parameters<FindStrongData>) =>
+    findStrongData(...args)
   )
   ipcMain.handle('findBibleDictionaryEntry', (_, ...args: Parameters<FindBibleDictionaryEntry>) =>
     findBibleDictionaryEntry(...args)
