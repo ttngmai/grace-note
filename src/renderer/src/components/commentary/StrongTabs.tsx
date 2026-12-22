@@ -13,6 +13,7 @@ import {
 } from 'react-resizable-panels'
 import type { StrongEntry } from '@shared/types'
 import type { ResolvedPanelColors } from '@renderer/utils/panelUtils'
+import CustomSelect from '../common/CustomSelect'
 import { DictionaryOccurrence, paneStyle } from './BibleDictionaryPanel'
 import CommentaryPanel from './CommentaryPanel'
 
@@ -132,7 +133,7 @@ export default function StrongTabs({
                 showLower()
               }}
               className={
-                'rounded-md border px-2 py-1 text-sm font-semibold ' +
+                'rounded-md border px-2 py-1 text-[13px] font-semibold ' +
                 (active === tab
                   ? 'bg-gradient-to-r from-blue-500 via-blue-600 to-blue-700 text-white border-transparent shadow'
                   : 'bg-white border-gray-400 text-gray-900 hover:bg-blue-50')
@@ -225,13 +226,13 @@ function StrongResults({
   )
 }
 
-function Word({ entry }: { entry: StrongEntry }): JSX.Element {
+function Word({ entry, compact }: { entry: StrongEntry; compact?: boolean }): JSX.Element {
   const hebrew = entry.code.startsWith('H')
   return (
     <bdi
       dir={hebrew ? 'rtl' : 'ltr'}
       style={{ fontFamily: hebrew ? 'Noto Serif Hebrew' : 'Noto Serif' }}
-      className="text-[1.35em]"
+      className={compact ? undefined : 'text-[1.35em]'}
     >
       {entry.word}
     </bdi>
@@ -255,27 +256,28 @@ function Synonyms({
   const goToVerse = useSearchBible()
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <label className="flex shrink-0 items-center gap-2 border-b border-current/20 px-3 py-1 text-sm">
+      <div className="flex shrink-0 items-center gap-2 border-b border-current/20 px-3 py-1 text-sm">
         <span className="shrink-0 font-semibold">동의어 {entries.length}개</span>
-        <select
-          aria-label="동의어 선택"
-          className="min-w-0 flex-1 rounded-md border border-gray-400 bg-white px-2 py-1 text-base text-gray-900"
-          style={{ fontFamily: 'Noto Serif, Noto Serif Hebrew, sans-serif' }}
+        <CustomSelect
           value={all ? 'all' : selected.code}
-          onChange={(event) => {
-            const next = event.currentTarget.value
+          itemList={[
+            { key: 'all', value: 'all', text: '전체보기' },
+            ...entries.map((entry) => ({
+              key: entry.code,
+              value: entry.code,
+              text: (
+                <>
+                  {entry.code} <Word entry={entry} compact />
+                </>
+              )
+            }))
+          ]}
+          setValue={(next) => {
             view.synonym = { source, value: next }
             setValue(next)
           }}
-        >
-          <option value="all">전체보기</option>
-          {entries.map((entry) => (
-            <option key={entry.code} value={entry.code}>
-              {entry.code} {entry.word}
-            </option>
-          ))}
-        </select>
-      </label>
+        />
+      </div>
       <div
         key={all ? 'all' : selected.code}
         className="flex-1 min-w-0 overflow-y-auto px-3 leading-relaxed"
@@ -289,21 +291,38 @@ function Synonyms({
               {entry.code} {entry.pronunciation}
             </h3>
             <p className="whitespace-pre-wrap">
-              {entry.definition.split(/([가-힣]{1,3}\s*\d+:\d+)/g).map((part, i) => {
-                const ref = i % 2 ? parseBibleReference(part) : null
-                return ref ? (
-                  <button
-                    type="button"
-                    className="underline decoration-accent-1 underline-offset-2 hover:text-accent-1"
-                    key={i}
-                    onClick={() => goToVerse(ref.book, ref.chapter, ref.verse)}
-                  >
-                    {part}
-                  </button>
-                ) : (
-                  part
+              {entry.definition
+                .split(
+                  /([가-힣]{1,3}\s*\d+:\d+|[\p{Script=Greek}\p{Script=Hebrew}][\p{Script=Greek}\p{Script=Hebrew}\p{M}]*)/gu
                 )
-              })}
+                .map((part, i) => {
+                  if (i % 2 && /^[\p{Script=Greek}\p{Script=Hebrew}]/u.test(part)) {
+                    const hebrew = /^\p{Script=Hebrew}/u.test(part)
+                    return (
+                      <bdi
+                        key={i}
+                        dir={hebrew ? 'rtl' : 'ltr'}
+                        style={{ fontFamily: hebrew ? 'Noto Serif Hebrew' : 'Noto Serif' }}
+                        className="text-[1.15em] font-semibold text-accent-1"
+                      >
+                        {part}
+                      </bdi>
+                    )
+                  }
+                  const ref = i % 2 ? parseBibleReference(part) : null
+                  return ref ? (
+                    <button
+                      type="button"
+                      className="underline decoration-accent-1 underline-offset-2 hover:text-accent-1"
+                      key={i}
+                      onClick={() => goToVerse(ref.book, ref.chapter, ref.verse)}
+                    >
+                      {part}
+                    </button>
+                  ) : (
+                    part
+                  )
+                })}
             </p>
           </section>
         ))}

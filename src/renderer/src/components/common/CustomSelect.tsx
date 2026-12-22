@@ -2,7 +2,7 @@ import * as Select from '@radix-ui/react-select'
 import { IconCheck, IconChevronDown, IconChevronUp } from '@tabler/icons-react'
 import { ComponentProps, forwardRef, ReactNode } from 'react'
 
-type Item = { key: string; value: string; text: string }
+type Item = { key: string; value: string; text: ReactNode }
 
 type CustomSelectProps = ComponentProps<'select'> & {
   placeholder?: string
