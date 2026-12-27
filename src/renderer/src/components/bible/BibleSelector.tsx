@@ -27,6 +27,7 @@ export default function BibleSelector(): JSX.Element {
   const verseListRef = useRef<HTMLUListElement>(null)
   const referenceInputRef = useRef<HTMLInputElement>(null)
   const scrollTargetRef = useRef<SelectedBible | null>(null)
+  const scrollBookListRef = useRef(true)
 
   const book = useAtomValue(bookAtom)
   const chapter = useAtomValue(chapterAtom)
@@ -46,8 +47,8 @@ export default function BibleSelector(): JSX.Element {
   const { canGoBack, canGoForward, goBackAndSearch, goForwardAndSearch, pushAndSearch } =
     useBibleNav(searchBible)
 
-  const scrollListsTo = (target: SelectedBible): void => {
-    if (target.book && bookListRef.current) {
+  const scrollListsTo = (target: SelectedBible, scrollBook = true): void => {
+    if (scrollBook && target.book && bookListRef.current) {
       bookListRef.current
         .querySelector<HTMLLIElement>(`li[data-book-id="${target.book}"]`)
         ?.scrollIntoView({ block: 'start' })
@@ -102,6 +103,7 @@ export default function BibleSelector(): JSX.Element {
       setReferenceQuery('')
       setReferenceInvalid(false)
       scrollTargetRef.current = null
+      scrollBookListRef.current = true
       return
     }
 
@@ -123,7 +125,7 @@ export default function BibleSelector(): JSX.Element {
     if (!target) return
 
     const frame = window.requestAnimationFrame(() => {
-      scrollListsTo(target)
+      scrollListsTo(target, scrollBookListRef.current)
     })
 
     return () => window.cancelAnimationFrame(frame)
@@ -142,6 +144,7 @@ export default function BibleSelector(): JSX.Element {
       verse: matched.verse
     }
     scrollTargetRef.current = next
+    scrollBookListRef.current = true
     setSelectedBible(next)
     setScrollKey((key) => key + 1)
   }
@@ -277,8 +280,10 @@ export default function BibleSelector(): JSX.Element {
                       key={el.id}
                       data-book-id={el.id}
                       onClick={() => {
-                        scrollTargetRef.current = null
-                        setSelectedBible({ book: el.id, chapter: null, verse: null })
+                        scrollTargetRef.current = { book: el.id, chapter: 1, verse: 1 }
+                        scrollBookListRef.current = false
+                        setSelectedBible({ book: el.id, chapter: 1, verse: null })
+                        setScrollKey((key) => key + 1)
                       }}
                       css={pickerItemStyle(el.id <= 39, el.id === selectedBible.book)}
                     >
@@ -295,8 +300,14 @@ export default function BibleSelector(): JSX.Element {
                       key={el.chapter}
                       data-chapter={el.chapter}
                       onClick={() => {
-                        scrollTargetRef.current = null
+                        scrollTargetRef.current = {
+                          book: selectedBible.book,
+                          chapter: el.chapter,
+                          verse: 1
+                        }
+                        scrollBookListRef.current = false
                         setSelectedBible({ ...selectedBible, chapter: el.chapter, verse: null })
+                        setScrollKey((key) => key + 1)
                       }}
                       css={pickerItemStyle(selectedBookIsOld, el.chapter === selectedBible.chapter)}
                     >
