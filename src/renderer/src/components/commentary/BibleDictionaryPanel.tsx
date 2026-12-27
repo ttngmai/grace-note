@@ -393,7 +393,7 @@ export default function BibleDictionaryPanel({
               </Panel>
 
               <PanelResizeHandle
-                aria-label="해설과 성경 용례 높이 조정"
+                aria-label="해설과 참고성경 높이 조정"
                 className="h-3pxr bg-gray-200 hover:bg-blue-400 data-[resize-handle-active=pointer]:bg-blue-400"
               />
 
@@ -440,12 +440,12 @@ export default function BibleDictionaryPanel({
                   </section>
                 ) : (
                   <section
-                    aria-label="성경 용례"
+                    aria-label="참고성경"
                     className="flex h-full flex-col"
                     style={paneStyle(occurrenceColors)}
                   >
                     <h3 className="shrink-0 px-3 py-1 text-sm font-semibold">
-                      성경 용례 {entry.occurrences.length.toLocaleString()}건
+                      참고성경 {entry.occurrences.length.toLocaleString()}건
                     </h3>
                     {entry.occurrences.length === 0 ? (
                       <p className="px-3 py-1 text-sm">등록된 용례가 없습니다.</p>
