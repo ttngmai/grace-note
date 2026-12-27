@@ -2,8 +2,8 @@ import { BOOK_INFO } from '@shared/constants'
 import { useEffect, useState } from 'react'
 import * as Popover from '@radix-ui/react-popover'
 import tw, { TwStyle } from 'twin.macro'
-import Button from '../common/Button'
 import { resolveBibleRange } from '@renderer/utils/bibleRange'
+import BibleTestamentButtons from './BibleTestamentButtons'
 
 type BibleRangeSelectorProps = {
   placeholder?: string
@@ -57,53 +57,21 @@ export default function BibleRangeSelector({
 
   return (
     <div className="flex items-center gap-8pxr">
-      <div className="flex">
-        <Button
-          type="button"
-          onClick={() => {
+      <BibleTestamentButtons
+        value={resolveBibleRange(Number(start), Number(end))}
+        onChange={(range) => {
+          if (range === 'ALL') {
             setStart(1)
             setEnd(66)
-          }}
-          variant="outline"
-          sx={
-            resolveBibleRange(Number(start), Number(end)) === 'ALL'
-              ? tw`w-40pxr rounded-r-none border-2 border-r-0 border-blue-500 bg-amber-100 hover:bg-amber-200 font-bold text-blue-600`
-              : tw`w-40pxr rounded-r-none border-2 border-r-0 border-blue-500 bg-amber-100 hover:bg-amber-200`
-          }
-        >
-          전체
-        </Button>
-        <Button
-          type="button"
-          onClick={() => {
+          } else if (range === 'OT') {
             setStart(1)
             setEnd(39)
-          }}
-          variant="outline"
-          sx={
-            resolveBibleRange(Number(start), Number(end)) === 'OT'
-              ? tw`w-40pxr rounded-none border-2 border-blue-500 bg-green-200 hover:bg-green-200 font-bold text-blue-600`
-              : tw`w-40pxr rounded-none border-2 border-blue-500 bg-green-100 hover:bg-green-200`
-          }
-        >
-          구약
-        </Button>
-        <Button
-          type="button"
-          onClick={() => {
+          } else {
             setStart(40)
             setEnd(66)
-          }}
-          variant="outline"
-          sx={
-            resolveBibleRange(Number(start), Number(end)) === 'NT'
-              ? tw`w-40pxr rounded-l-none border-2 border-l-0 border-blue-500 bg-rose-200 hover:bg-rose-200 font-bold text-blue-600`
-              : tw`w-40pxr rounded-l-none border-2 border-l-0 border-blue-500 bg-rose-100 hover:bg-rose-200`
           }
-        >
-          신약
-        </Button>
-      </div>
+        }}
+      />
 
       <Popover.Root open={openBookSelector} onOpenChange={setOpenBookSelector}>
         <Popover.Trigger
