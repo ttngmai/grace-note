@@ -1,10 +1,12 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { Virtuoso, VirtuosoHandle } from 'react-virtuoso'
 import { Panel, PanelGroup, type ImperativePanelGroupHandle } from 'react-resizable-panels'
-import { useAtomValue } from 'jotai'
-import { themeViewerAtom, themeTextSizeAtom } from '@renderer/store'
+import { useAtom, useAtomValue } from 'jotai'
+import { themeViewerAtom, themeTextSizeAtom, themeDictionaryRangeAtom } from '@renderer/store'
 import { isLight } from '@renderer/utils/contrastColor'
 import type { ThemeTopic, ThemeVerse, ThemeWord, ViewerSettings } from '@shared/types'
+import type { SearchRange } from '@renderer/utils/bibleRange'
+import BibleTestamentButtons from '../bible/BibleTestamentButtons'
 import ColumnResizeHandle from '../common/ColumnResizeHandle'
 import RowResizeHandle from '../common/RowResizeHandle'
 import tw from 'twin.macro'
@@ -21,11 +23,38 @@ function paneColors(
 
 const api = window.context.themeDictionary
 type Section = 'old' | 'new'
+
+function topicPrefix(testament: Section): 'H' | 'G' {
+  return testament === 'old' ? 'H' : 'G'
+}
+
+function rangeTestament(range: SearchRange): Section | null {
+  if (range === 'OT') return 'old'
+  if (range === 'NT') return 'new'
+  return null
+}
+
+async function loadTopics(range: SearchRange): Promise<ThemeTopic[]> {
+  const testament = rangeTestament(range)
+  if (testament) {
+    const rows = await api.list(testament)
+    return rows.map((topic) => ({ ...topic, testament: topic.testament ?? testament }))
+  }
+
+  const [oldRows, newRows] = await Promise.all([api.list('old'), api.list('new')])
+  return [
+    ...oldRows.map((topic) => ({ ...topic, testament: topic.testament ?? ('old' as const) })),
+    ...newRows.map((topic) => ({ ...topic, testament: topic.testament ?? ('new' as const) }))
+  ].sort((a, b) => a.title.localeCompare(b.title, 'ko') || a.id - b.id)
+}
+
 function useRows<T>(load: () => Promise<T[]>) {
   const [rows, setRows] = useState<T[] | null>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     let active = true
+    setRows(null)
+    setFailed(false)
     load()
       .then((data) => {
         if (active) setRows(data)
@@ -50,22 +79,16 @@ function useRows<T>(load: () => Promise<T[]>) {
 }
 
 export default function ThemeDictionary(): JSX.Element {
-  const [section, setSection] = useState<Section>('old')
   return (
     <div className="flex flex-col flex-1 min-h-0 h-full">
-      <Topics section={section} onSectionChange={setSection} />
+      <Topics />
     </div>
   )
 }
 
-function Topics({
-  section,
-  onSectionChange
-}: {
-  section: Section
-  onSectionChange: (section: Section) => void
-}): JSX.Element {
-  const load = useMemo(() => () => api.list(section), [section])
+function Topics(): JSX.Element {
+  const [range, setRange] = useAtom(themeDictionaryRangeAtom)
+  const load = useMemo(() => () => loadTopics(range), [range])
   const { rows, message } = useRows(load)
   const [search, setSearch] = useState('')
   const [id, select] = useState<number>()
@@ -74,18 +97,16 @@ function Topics({
   const settings = useAtomValue(themeViewerAtom)
   const indexColors = paneColors(settings, 'themeIndex')
   const themeColors = paneColors(settings, 'theme')
-  const light = isLight(indexColors.backgroundColor)
-  const prefix = section === 'old' ? 'H' : 'G'
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     return (
       rows?.filter((t) =>
-        [t.title, t.pronunciation, t.original, prefix + (t.code || '')].some((v) =>
-          v.toLowerCase().includes(q)
+        [t.title, t.pronunciation, t.original, topicPrefix(t.testament) + (t.code || '')].some(
+          (v) => v.toLowerCase().includes(q)
         )
       ) || []
     )
-  }, [rows, search, prefix])
+  }, [rows, search])
   const topic = filtered.find((t) => t.id === id) || filtered[0]
   useEffect(() => {
     if (id === undefined) return
@@ -98,28 +119,22 @@ function Topics({
       <Panel defaultSize={100 / 3} minSize={15} className="min-w-0">
         <div
           className="flex flex-col h-full"
+          css={[
+            range === 'ALL' && tw`!bg-amber-100`,
+            range === 'OT' && tw`!bg-green-100`,
+            range === 'NT' && tw`!bg-rose-100`
+          ]}
           style={{ backgroundColor: indexColors.backgroundColor, color: indexColors.textColor }}
         >
-          <div className="flex items-center gap-1 px-16pxr pt-8pxr">
-            {(['old', 'new'] as const).map((s) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={section === s}
-                css={[
-                  tw`inline-flex h-32pxr shrink-0 items-center rounded-md border border-solid border-gray-400 bg-white px-8pxr text-sm text-gray-900 hover:border-blue-500 hover:bg-blue-50`,
-                  section === s &&
-                    tw`border-transparent bg-gradient-to-r from-blue-500 via-blue-600 to-blue-700 text-white shadow-[0_2px_4px_-1px] shadow-blue-500/30 hover:border-transparent hover:from-blue-600 hover:via-blue-700 hover:to-blue-800 hover:shadow-blue-500/40`
-                ]}
-                onClick={() => {
-                  onSectionChange(s)
-                  setSearch('')
-                  select(undefined)
-                }}
-              >
-                {s === 'old' ? '구약' : '신약'}
-              </button>
-            ))}
+          <div className="flex items-center px-16pxr pt-8pxr">
+            <BibleTestamentButtons
+              value={range}
+              onChange={(next) => {
+                setRange(next)
+                setSearch('')
+                select(undefined)
+              }}
+            />
           </div>
           <input
             aria-label="주제 검색"
@@ -134,20 +149,19 @@ function Topics({
           {message && <div className="px-16pxr text-sm opacity-75">{message}</div>}
           <Virtuoso
             ref={listRef}
-            key={section + search}
+            key={range + search}
             style={{ flex: 1 }}
             data={filtered}
             itemContent={(_, t) => (
               <button
                 css={[
-                  tw`flex items-center justify-between w-full h-28pxr py-4pxr px-16pxr text-[14px] text-left text-inherit select-none cursor-pointer hover:font-bold`,
-                  light ? tw`hover:text-red-600` : tw`hover:text-white`,
-                  t === topic && (light ? tw`font-bold text-red-600` : tw`font-bold text-white`)
+                  tw`flex items-center justify-between w-full h-28pxr py-4pxr px-16pxr text-[14px] text-left text-inherit select-none cursor-pointer hover:font-bold hover:text-red-600`,
+                  t === topic && tw`font-bold text-red-600`
                 ]}
                 onClick={() => select(t.id)}
               >
                 {t.title}
-                <small className="opacity-75">{t.code && prefix + t.code}</small>
+                <small className="opacity-75">{t.code && topicPrefix(t.testament) + t.code}</small>
               </button>
             )}
           />
@@ -156,7 +170,7 @@ function Topics({
       <ColumnResizeHandle groupRef={panelGroupRef} leftIndex={0} />
       <Panel defaultSize={200 / 3} minSize={15} className="min-w-0">
         {topic ? (
-          <Article key={topic.id} topic={topic} section={section} />
+          <Article key={topic.id} topic={topic} />
         ) : (
           <p
             className="h-full p-16pxr"
@@ -170,7 +184,8 @@ function Topics({
   )
 }
 
-function Article({ topic, section }: { topic: ThemeTopic; section: Section }): JSX.Element {
+function Article({ topic }: { topic: ThemeTopic }): JSX.Element {
+  const section = topic.testament === 'new' ? 'new' : 'old'
   const size = useAtomValue(themeTextSizeAtom)
   const settings = useAtomValue(themeViewerAtom)
   const { backgroundColor, textColor } = paneColors(settings, 'theme')
@@ -274,7 +289,7 @@ function Article({ topic, section }: { topic: ThemeTopic; section: Section }): J
         {code ? (
           <Verses
             key={code + target.label}
-            section={section}
+            section={topic.testament}
             code={code}
             label={target.label}
             reset={() => setTarget({ code, label: '' })}

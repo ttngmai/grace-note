@@ -19,7 +19,7 @@ function query<T>(sql: string, ...params: (number | string)[]): T[] {
 export const themeDictionary: ThemeDictionaryAPI = {
   list: async (section) =>
     query<ThemeTopic>(
-      `SELECT t.id,t.title,t.code,coalesce(e.pronunciation,'') pronunciation,coalesce(e.original,'') original
+      `SELECT t.id,t.testament,t.title,t.code,coalesce(e.pronunciation,'') pronunciation,coalesce(e.original,'') original
  FROM topic t LEFT JOIN entry e USING(testament,code) WHERE t.testament=? ORDER BY t.title,t.id`,
       section
     ),

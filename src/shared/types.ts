@@ -188,6 +188,7 @@ export type FindThemeIdAndWord = () => Promise<ThemeIdAndWord[]>
 
 export type ThemeTopic = {
   id: number
+  testament: 'old' | 'new'
   title: string
   code: string | null
   pronunciation: string

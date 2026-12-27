@@ -1,3 +1,4 @@
+import type { SearchRange } from '@renderer/utils/bibleRange'
 import { createPersistentAtom } from '@renderer/utils/createPersistentAtom'
 import { loadHymnPlaylist } from '@renderer/utils/hymnPlaylist'
 import {
@@ -175,6 +176,18 @@ export const playingAtom = createPersistentAtom<boolean>('playing', false)
 
 export const themeAtom = createPersistentAtom<Theme | null>('theme', null)
 export const themeTextSizeAtom = createPersistentAtom<number>('themeTextSize', 16)
+
+function loadThemeDictionaryRange(): SearchRange {
+  const stored = window.electron.store.get('themeDictionaryRange')
+  if (stored === 'ALL' || stored === 'OT' || stored === 'NT') return stored
+  window.electron.store.set('themeDictionaryRange', 'OT')
+  return 'OT'
+}
+
+export const themeDictionaryRangeAtom = createPersistentAtom<SearchRange>(
+  'themeDictionaryRange',
+  loadThemeDictionaryRange()
+)
 
 const themeViewerDefaults: Record<string, ViewerSettings> = {
   themeIndex: { backgroundColor: '#fff', textColor: '#000' },
