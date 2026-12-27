@@ -115,7 +115,7 @@ export default function BibleVerseViewer(): JSX.Element {
                 {' ~ '}
                 {BOOK_INFO.find((el) => el.id === bookRange[1])?.shortName || ''} {`(${version})`}
                 {' : '}
-                {formatNumberWithComma(searchResult.totalCount)} 구절
+                {formatNumberWithComma(searchResult.totalCount)}건
               </span>
             </div>
             <KeywordChips keywords={keywords} />

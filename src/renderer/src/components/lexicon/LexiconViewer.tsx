@@ -119,7 +119,7 @@ export default function LexiconViewer(): JSX.Element {
                 {' ~ '}
                 {BOOK_INFO.find((el) => el.id === bookRange[1])?.shortName || ''} {`(${version})`}
                 {' : '}
-                {formatNumberWithComma(searchResult.totalCount)} 구절
+                {formatNumberWithComma(searchResult.totalCount)}건
               </span>
             </div>
             <CodeChips codes={codes} />
@@ -405,7 +405,7 @@ const KeywordMatchedVersesItem = ({
             e.preventDefault()
             onLabelClick(version, book, chapter, verse)
           }}
-          css={[tw`w-fit font-bold`, isLight ? tw`text-red-600` : tw`text-red-300`]}
+          css={[tw`w-fit font-bold hover:underline`, isLight ? tw`text-red-600` : tw`text-red-300`]}
         >
           {`${BOOK_INFO.find((el) => el.id === book)?.shortName || ''} ${chapter}:${verse}`}
         </a>
