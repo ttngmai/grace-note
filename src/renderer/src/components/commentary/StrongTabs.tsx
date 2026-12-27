@@ -17,7 +17,7 @@ import CustomSelect from '../common/CustomSelect'
 import { DictionaryOccurrence, paneStyle } from './BibleDictionaryPanel'
 import CommentaryPanel from './CommentaryPanel'
 
-const tabs = ['참고성경', '동의어'] as const
+const tabs = ['참고 성경', '동의어'] as const
 type PanelView = {
   active: (typeof tabs)[number]
   collapsed: boolean
@@ -30,7 +30,7 @@ const views = new Map<string, PanelView>()
 function getView(panelId: string): PanelView {
   const existing = views.get(panelId)
   if (existing) return existing
-  const view: PanelView = { active: '참고성경', collapsed: false, topSize: 60 }
+  const view: PanelView = { active: '참고 성경', collapsed: false, topSize: 60 }
   views.set(panelId, view)
   return view
 }
@@ -109,7 +109,7 @@ export default function StrongTabs({
                 key={active + code}
                 view={view}
                 code={code}
-                mode={active === '참고성경' ? 'passages' : 'synonyms'}
+                mode={active === '참고 성경' ? 'passages' : 'synonyms'}
               />
             )}
           </div>
