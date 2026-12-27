@@ -1,6 +1,11 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { Virtuoso, VirtuosoHandle } from 'react-virtuoso'
-import { Panel, PanelGroup, type ImperativePanelGroupHandle } from 'react-resizable-panels'
+import {
+  Panel,
+  PanelGroup,
+  PanelResizeHandle,
+  type ImperativePanelGroupHandle
+} from 'react-resizable-panels'
 import { useAtomValue } from 'jotai'
 import { themeViewerAtom, themeTextSizeAtom } from '@renderer/store'
 import { isLight } from '@renderer/utils/contrastColor'
@@ -9,6 +14,7 @@ import ColumnResizeHandle from '../common/ColumnResizeHandle'
 import tw from 'twin.macro'
 
 const DEFAULT_COLORS: ViewerSettings = { backgroundColor: '#fff', textColor: '#000' }
+let themeVersesSize = 30
 
 function paneColors(
   settings: Record<string, ViewerSettings>,
@@ -170,91 +176,114 @@ function Topics({
 
 function Article({ topic, section }: { topic: ThemeTopic; section: Section }): JSX.Element {
   const size = useAtomValue(themeTextSizeAtom)
-  const { backgroundColor, textColor } = paneColors(useAtomValue(themeViewerAtom), 'theme')
+  const settings = useAtomValue(themeViewerAtom)
+  const { backgroundColor, textColor } = paneColors(settings, 'theme')
+  const verseColors = paneColors(settings, 'themeVerses')
   const light = isLight(backgroundColor)
   const load = useMemo(() => () => api.words(topic.id), [topic.id])
   const { rows, message } = useRows(load)
   const [target, setTarget] = useState({ code: '', label: '' })
   const code = target.code || rows?.[0]?.code
   return (
-    <div
-      className="flex flex-col h-full min-w-0"
-      style={{ fontSize: size, lineHeight: 1.75, backgroundColor, color: textColor }}
+    <PanelGroup
+      direction="vertical"
+      className="h-full min-w-0"
+      onLayout={(sizes) => {
+        if (sizes[1] > 0) themeVersesSize = sizes[1]
+      }}
     >
-      <div className="overflow-y-auto flex-1 p-16pxr select-text">
-        <h2 className="font-bold text-[1.4em]">{topic.title}</h2>
-        {message}
-        {rows?.map((word: ThemeWord) => {
-          const breakAt = word.definition.search(/\n/)
-          const meaning = breakAt === -1 ? word.definition : word.definition.slice(0, breakAt)
-          const rest = breakAt === -1 ? '' : word.definition.slice(breakAt + 1).replace(/^\n/, '')
-          const renderText = (text: string): (string | JSX.Element)[] =>
-            text.split(/([가-힣]{1,3} \d+:\d+(?:-\d+)?)/g).map((part, i) =>
-              i % 2 ? (
-                <button
-                  className="text-red-500 underline"
-                  key={i}
-                  onClick={() => setTarget({ code: word.code, label: part })}
-                >
-                  {part}
-                </button>
-              ) : (
-                part
+      <Panel defaultSize={100 - themeVersesSize} minSize={20}>
+        <div
+          className="flex flex-col h-full min-w-0"
+          style={{ fontSize: size, lineHeight: 1.75, backgroundColor, color: textColor }}
+        >
+          <div className="overflow-y-auto flex-1 p-16pxr select-text">
+            <h2 className="font-bold text-[1.4em]">{topic.title}</h2>
+            {message}
+            {rows?.map((word: ThemeWord) => {
+              const breakAt = word.definition.search(/\n/)
+              const meaning = breakAt === -1 ? word.definition : word.definition.slice(0, breakAt)
+              const rest =
+                breakAt === -1 ? '' : word.definition.slice(breakAt + 1).replace(/^\n/, '')
+              const renderText = (text: string): (string | JSX.Element)[] =>
+                text.split(/([가-힣]{1,3} \d+:\d+(?:-\d+)?)/g).map((part, i) =>
+                  i % 2 ? (
+                    <button
+                      className="text-red-500 underline"
+                      key={i}
+                      onClick={() => setTarget({ code: word.code, label: part })}
+                    >
+                      {part}
+                    </button>
+                  ) : (
+                    part
+                  )
+                )
+              return (
+                <section key={word.code} className="pb-16pxr mb-16pxr border-b">
+                  <div className="flex flex-wrap items-center gap-8pxr">
+                    {word.code !== topic.code && <strong className="text-red-500">동의어</strong>}
+                    <span className={light ? 'text-blue-600' : 'text-blue-300'}>
+                      {section === 'old' ? 'H' : 'G'}
+                      {word.code}
+                    </span>
+                    <bdi
+                      className="text-[1.6em]"
+                      dir={section === 'old' ? 'rtl' : undefined}
+                      style={{
+                        fontFamily: section === 'old' ? 'Noto Serif Hebrew' : 'Noto Serif',
+                        unicodeBidi: section === 'old' ? 'plaintext' : undefined
+                      }}
+                    >
+                      {word.original}
+                    </bdi>
+                    <button
+                      className="text-blue-500 underline"
+                      onClick={() => setTarget({ code: word.code, label: '' })}
+                    >
+                      관련 성구
+                    </button>
+                  </div>
+                  {word.pronunciation && (
+                    <div className={light ? 'text-blue-600' : 'text-blue-300'}>
+                      {word.pronunciation}
+                    </div>
+                  )}
+                  {meaning && (
+                    <div className={light ? 'text-red-600' : 'text-red-300'}>
+                      {renderText(meaning)}
+                    </div>
+                  )}
+                  {rest && (
+                    <>
+                      <br />
+                      <div className="whitespace-pre-wrap break-words">{renderText(rest)}</div>
+                    </>
+                  )}
+                </section>
               )
-            )
-          return (
-            <section key={word.code} className="pb-16pxr mb-16pxr border-b">
-              <div className="flex flex-wrap items-center gap-8pxr">
-                {word.code !== topic.code && <strong className="text-red-500">동의어</strong>}
-                <span className={light ? 'text-blue-600' : 'text-blue-300'}>
-                  {section === 'old' ? 'H' : 'G'}
-                  {word.code}
-                </span>
-                <bdi
-                  className="text-[1.6em]"
-                  dir={section === 'old' ? 'rtl' : undefined}
-                  style={{
-                    fontFamily: section === 'old' ? 'Noto Serif Hebrew' : 'Noto Serif',
-                    unicodeBidi: section === 'old' ? 'plaintext' : undefined
-                  }}
-                >
-                  {word.original}
-                </bdi>
-                <button
-                  className="text-blue-500 underline"
-                  onClick={() => setTarget({ code: word.code, label: '' })}
-                >
-                  관련 성구
-                </button>
-              </div>
-              {word.pronunciation && (
-                <div className={light ? 'text-blue-600' : 'text-blue-300'}>
-                  {word.pronunciation}
-                </div>
-              )}
-              {meaning && (
-                <div className={light ? 'text-red-600' : 'text-red-300'}>{renderText(meaning)}</div>
-              )}
-              {rest && (
-                <>
-                  <br />
-                  <div className="whitespace-pre-wrap break-words">{renderText(rest)}</div>
-                </>
-              )}
-            </section>
-          )
-        })}
-      </div>
-      {code && (
-        <Verses
-          key={code + target.label}
-          section={section}
-          code={code}
-          label={target.label}
-          reset={() => setTarget({ code, label: '' })}
-        />
-      )}
-    </div>
+            })}
+          </div>
+        </div>
+      </Panel>
+      <PanelResizeHandle
+        aria-label="주제 해설과 참고 성경 높이 조정"
+        className="h-3pxr bg-gray-200 hover:bg-blue-400 data-[resize-handle-active=pointer]:bg-blue-400"
+      />
+      <Panel defaultSize={themeVersesSize} minSize={15}>
+        {code ? (
+          <Verses
+            key={code + target.label}
+            section={section}
+            code={code}
+            label={target.label}
+            reset={() => setTarget({ code, label: '' })}
+          />
+        ) : (
+          <div className="h-full" style={{ backgroundColor: verseColors.backgroundColor }} />
+        )}
+      </Panel>
+    </PanelGroup>
   )
 }
 
@@ -274,19 +303,20 @@ function Verses({
     [label, section, code]
   )
   const { rows, message } = useRows(load)
+  const size = useAtomValue(themeTextSizeAtom)
   const { backgroundColor, textColor } = paneColors(useAtomValue(themeViewerAtom), 'themeVerses')
   const light = isLight(backgroundColor)
   return (
     <div
-      className="border-t flex flex-col min-h-0 select-text"
-      style={{ height: '30%', backgroundColor, color: textColor }}
+      className="flex flex-col h-full min-h-0 select-text"
+      style={{ fontSize: size, lineHeight: 1.75, backgroundColor, color: textColor }}
     >
       <div className="font-bold px-16pxr">
         {label ? (
           <span className={light ? 'text-red-600' : 'text-red-300'}>{label}</span>
         ) : (
           <>
-            관련 성구 ·{' '}
+            참고 성경 ·{' '}
             <span className={light ? 'text-blue-600' : 'text-blue-300'}>
               {(section === 'old' ? 'H' : 'G') + code}
             </span>
