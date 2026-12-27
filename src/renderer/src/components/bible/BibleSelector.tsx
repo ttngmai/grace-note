@@ -2,7 +2,6 @@ import { BIBLE_COUNT_INFO, BOOK_INFO } from '@shared/constants'
 import { useEffect, useRef, useState } from 'react'
 import { useAtomValue } from 'jotai'
 import { bookAtom, chapterAtom, verseAtom } from '@renderer/store'
-import useSearchBible from '@renderer/hooks/useSearchBible'
 import {
   IconArrowLeft,
   IconArrowRight,
@@ -43,9 +42,8 @@ export default function BibleSelector(): JSX.Element {
 
   const bookShortName = BOOK_INFO.find((el) => el.id === book)?.shortName
 
-  const searchBible = useSearchBible()
   const { canGoBack, canGoForward, goBackAndSearch, goForwardAndSearch, pushAndSearch } =
-    useBibleNav(searchBible)
+    useBibleNav()
 
   const scrollListsTo = (target: SelectedBible, scrollBook = true): void => {
     if (scrollBook && target.book && bookListRef.current) {
