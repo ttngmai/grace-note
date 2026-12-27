@@ -6,6 +6,7 @@ import { themeViewerAtom, themeTextSizeAtom, themeDictionaryRangeAtom } from '@r
 import { isLight } from '@renderer/utils/contrastColor'
 import type { ThemeTopic, ThemeVerse, ThemeWord, ViewerSettings } from '@shared/types'
 import type { SearchRange } from '@renderer/utils/bibleRange'
+import { formatNumberWithComma } from '@renderer/utils/numberFormat'
 import BibleTestamentButtons from '../bible/BibleTestamentButtons'
 import ColumnResizeHandle from '../common/ColumnResizeHandle'
 import RowResizeHandle from '../common/RowResizeHandle'
@@ -222,7 +223,7 @@ function Article({ topic }: { topic: ThemeTopic }): JSX.Element {
                 text.split(/([가-힣]{1,3} \d+:\d+(?:-\d+)?)/g).map((part, i) =>
                   i % 2 ? (
                     <button
-                      className="text-red-500 underline"
+                      className="text-red-500 hover:underline"
                       key={i}
                       onClick={() => setTarget({ code: word.code, label: part })}
                     >
@@ -331,18 +332,17 @@ function Verses({
           <span className={light ? 'text-red-600' : 'text-red-300'}>{label}</span>
         ) : (
           <>
-            참고 성경 ·{' '}
             <span className={light ? 'text-blue-600' : 'text-blue-300'}>
               {(section === 'old' ? 'H' : 'G') + code}
             </span>
+            {' · 참고 성경'}
+            {rows && ` ${formatNumberWithComma(rows.length)}건`}
           </>
         )}
-        {label ? (
+        {label && (
           <button className="ml-8pxr text-blue-500" onClick={reset}>
             목록으로
           </button>
-        ) : (
-          rows && ' (' + rows.length + ')'
         )}
       </div>
       {message ? (
