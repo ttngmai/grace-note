@@ -11,8 +11,6 @@ import {
 import tw, { css } from 'twin.macro'
 import { RuleSet } from 'styled-components'
 import { isLight } from '@renderer/utils/contrastColor'
-import { isResponsiveReading } from '@renderer/utils/hymnPlaylist'
-import { PlaylistAddIconButton, useHymnPlaylist } from './useHymnPlaylist'
 
 /** 선택된 찬송가가 속한 카테고리 레이블들을 재귀적으로 수집 */
 function findCategoryLabelsForHymn(
@@ -51,7 +49,6 @@ export default function HymnIndexViewer(): JSX.Element {
   const setHymnPageViewModeAtom = useSetAtom(hymnPageViewModeAtom)
   const setScoreViewMode = useSetAtom(scoreViewModeAtom)
   const settings = useAtomValue(hymnViewerAtom)
-  const { addHymnByNumber, isInPlaylist } = useHymnPlaylist()
   const [openMap, setOpenMap] = useAtom(hymnIndexOpenMapAtom)
   const selectedRowRef = useRef<HTMLDivElement>(null)
 
@@ -238,14 +235,6 @@ export default function HymnIndexViewer(): JSX.Element {
           >
             {node.hymnNumber}. {node.title}
           </span>
-          {!isResponsiveReading(Number(node.hymnNumber)) && (
-            <PlaylistAddIconButton
-              variant="circle"
-              added={isInPlaylist(node.hymnNumber)}
-              light={isLight}
-              onClick={() => void addHymnByNumber(node.hymnNumber)}
-            />
-          )}
         </div>
       )
     }

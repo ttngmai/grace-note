@@ -15,7 +15,7 @@ import * as Separator from '@radix-ui/react-separator'
 
 import tw from 'twin.macro'
 import Button from '../common/Button2'
-import { IconCheck, IconList, IconListSearch, IconPlus, IconSettings } from '@tabler/icons-react'
+import { IconList, IconListSearch, IconMinus, IconPlus, IconSettings } from '@tabler/icons-react'
 import HymnSearchIcon from '@public/icon/HymnSearchIcon.svg?react'
 import { isResponsiveReading } from '@renderer/utils/hymnPlaylist'
 import { useHymnPlaylist } from './useHymnPlaylist'
@@ -38,7 +38,7 @@ export default function HymnPageNavigation(): JSX.Element {
   const setScoreViewMode = useSetAtom(scoreViewModeAtom)
   const setPageMode = useSetAtom(hymnPageViewModeAtom)
   const playlistRepeatMode = useAtomValue(playlistRepeatModeAtom)
-  const { addHymn, isInPlaylist, playlist, currentIndex, playAt } = useHymnPlaylist()
+  const { addHymn, playlist, currentIndex, playAt, removeAt } = useHymnPlaylist()
 
   const openHymnByNumber = async (hymnNumber: string): Promise<void> => {
     const result = await window.context.findHymn(hymnNumber)
@@ -99,6 +99,10 @@ export default function HymnPageNavigation(): JSX.Element {
 
   const hymnNumber = hymn ? parseInt(hymn.hymn_number) : 0
   const responsiveReading = isResponsiveReading(hymnNumber)
+  const playlistIndex = hymn
+    ? playlist.findIndex((item) => Number(item.hymn.hymn_number) === Number(hymn.hymn_number))
+    : -1
+  const hymnInPlaylist = playlistIndex >= 0
 
   return (
     <>
@@ -160,25 +164,21 @@ export default function HymnPageNavigation(): JSX.Element {
               <Button
                 type="button"
                 onClick={() => {
-                  if (hymn && !isInPlaylist(hymn.hymn_number)) addHymn(hymn)
+                  if (!hymn) return
+                  if (hymnInPlaylist) removeAt(playlistIndex)
+                  else addHymn(hymn)
                 }}
                 size="icon"
                 title={
                   responsiveReading
                     ? '교독문은 플레이리스트에 담을 수 없습니다.'
-                    : hymn && isInPlaylist(hymn.hymn_number)
-                      ? '이미 플레이리스트에 있습니다.'
+                    : hymnInPlaylist
+                      ? '플레이리스트에서 빼기'
                       : '이 곡 담기'
                 }
-                disabled={
-                  !hymn || responsiveReading || (hymn != null && isInPlaylist(hymn.hymn_number))
-                }
+                disabled={!hymn || responsiveReading}
               >
-                {hymn && isInPlaylist(hymn.hymn_number) ? (
-                  <IconCheck size={18} />
-                ) : (
-                  <IconPlus size={18} />
-                )}
+                {hymnInPlaylist ? <IconMinus size={18} /> : <IconPlus size={18} />}
               </Button>
               <Button
                 type="button"
