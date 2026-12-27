@@ -1,9 +1,11 @@
+import useSearchBible from '@renderer/hooks/useSearchBible'
 import { panelTextSizeAtom, bookAtom, chapterAtom, verseAtom } from '@renderer/store'
 import { isLight } from '@renderer/utils/contrastColor'
+import { parseBibleReference } from '@renderer/utils/parseBibleReference'
 import { BIBLE_COUNT_INFO } from '@shared/constants'
 import { Bible } from '@shared/models'
 import { useAtomValue } from 'jotai'
-import { forwardRef, useEffect, useRef, useState } from 'react'
+import { Fragment, forwardRef, useEffect, useRef, useState } from 'react'
 import tw from 'twin.macro'
 
 type CommentaryPanelProps = {
@@ -23,6 +25,7 @@ export default function CommentaryPanel({
   const book = useAtomValue(bookAtom)
   const chapter = useAtomValue(chapterAtom)
   const verse = useAtomValue(verseAtom)
+  const goToVerse = useSearchBible()
 
   const [bibleData, setBibleData] = useState<Bible[]>()
   const [lastVerse, setLastVerse] = useState<number>(0)
@@ -54,6 +57,7 @@ export default function CommentaryPanel({
           verse={verse}
           btext={btext}
           isLight={isLight(backgroundColor)}
+          goToReference={version === '성경관주' ? goToVerse : undefined}
         />
       )
 
@@ -132,10 +136,51 @@ type CommentaryTextProps = {
   verse: number
   btext: string
   isLight: boolean
+  goToReference?: ReturnType<typeof useSearchBible>
+}
+
+const crossReferenceMarkup = /<font class="text-accent-1">\(([^<]*)\)<\/font>/g
+
+function CrossReferenceText({
+  btext,
+  goToReference
+}: {
+  btext: string
+  goToReference: ReturnType<typeof useSearchBible>
+}): JSX.Element {
+  return (
+    <span>
+      {btext.split(crossReferenceMarkup).map((part, index) => {
+        if (index % 2 === 0) return <span key={index} dangerouslySetInnerHTML={{ __html: part }} />
+
+        const editionSuffix = part.match(/\s*,\s*[가-힣].*$/)?.[0] ?? ''
+        const reference = part.slice(0, part.length - editionSuffix.length)
+        const location = parseBibleReference(reference)
+        return (
+          <Fragment key={index}>
+            {'('}
+            {location ? (
+              <button
+                type="button"
+                className="inline indent-0 text-accent-1 hover:underline focus-visible:underline"
+                onClick={() => goToReference(location.book, location.chapter, location.verse)}
+              >
+                {reference}
+              </button>
+            ) : (
+              <span className="text-accent-1">{reference}</span>
+            )}
+            {editionSuffix && <span className="text-accent-1">{editionSuffix}</span>}
+            {')'}
+          </Fragment>
+        )
+      })}
+    </span>
+  )
 }
 
 const CommentaryText = forwardRef<HTMLDivElement, CommentaryTextProps>(
-  ({ verse, btext, isLight }, ref) => {
+  ({ verse, btext, isLight, goToReference }, ref) => {
     return (
       <div
         ref={ref}
@@ -145,7 +190,11 @@ const CommentaryText = forwardRef<HTMLDivElement, CommentaryTextProps>(
         <span css={[tw`whitespace-pre font-bold`, isLight ? tw`text-red-600` : tw`text-red-300`]}>
           {verse}{' '}
         </span>
-        <span dangerouslySetInnerHTML={{ __html: btext }}></span>
+        {goToReference ? (
+          <CrossReferenceText btext={btext} goToReference={goToReference} />
+        ) : (
+          <span dangerouslySetInnerHTML={{ __html: btext }} />
+        )}
       </div>
     )
   }
