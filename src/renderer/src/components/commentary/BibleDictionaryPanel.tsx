@@ -22,7 +22,8 @@ import {
   type ReactNode
 } from 'react'
 import CustomSelect from '../common/CustomSelect'
-import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels'
+import { Panel, PanelGroup, type ImperativePanelGroupHandle } from 'react-resizable-panels'
+import RowResizeHandle from '../common/RowResizeHandle'
 import { Virtuoso } from 'react-virtuoso'
 import tw, { css } from 'twin.macro'
 import type { ResolvedPanelColors } from '@renderer/utils/panelUtils'
@@ -120,6 +121,7 @@ export default function BibleDictionaryPanel({
   const goToVerse = useSearchBible()
   const remembered = dictionaryViews.get(panelId)
   const definitionSize = useRef(dictionaryDefinitionSizes.get(panelId) ?? 60)
+  const definitionGroupRef = useRef<ImperativePanelGroupHandle>(null)
   const [testament, setTestament] = useState<BibleDictionaryTestament>(
     remembered?.testament ?? 'old'
   )
@@ -353,6 +355,7 @@ export default function BibleDictionaryPanel({
             </p>
           ) : (
             <PanelGroup
+              ref={definitionGroupRef}
               direction="vertical"
               className="min-h-0 flex-1"
               onLayout={([size]) => {
@@ -392,9 +395,11 @@ export default function BibleDictionaryPanel({
                 </article>
               </Panel>
 
-              <PanelResizeHandle
+              <RowResizeHandle
+                groupRef={definitionGroupRef}
+                topMinSize={20}
+                bottomMinSize={20}
                 aria-label="해설과 참고 성경 높이 조정"
-                className="h-3pxr bg-gray-200 hover:bg-blue-400 data-[resize-handle-active=pointer]:bg-blue-400"
               />
 
               <Panel defaultSize={100 - definitionSize.current} minSize={20}>
