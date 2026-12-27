@@ -8,12 +8,13 @@ import { IconChevronDown, IconChevronUp } from '@tabler/icons-react'
 import {
   Panel,
   PanelGroup,
-  PanelResizeHandle,
+  type ImperativePanelGroupHandle,
   type ImperativePanelHandle
 } from 'react-resizable-panels'
 import type { StrongEntry } from '@shared/types'
 import type { ResolvedPanelColors } from '@renderer/utils/panelUtils'
 import CustomSelect from '../common/CustomSelect'
+import RowResizeHandle from '../common/RowResizeHandle'
 import { DictionaryOccurrence, paneStyle } from './BibleDictionaryPanel'
 import CommentaryPanel from './CommentaryPanel'
 
@@ -48,6 +49,7 @@ export default function StrongTabs({
   const [active, setActive] = useState(view.active)
   const [collapsed, setCollapsed] = useState(view.collapsed)
   const lower = useRef<ImperativePanelHandle>(null)
+  const panelGroupRef = useRef<ImperativePanelGroupHandle>(null)
   const initialSize = useRef(view.collapsed ? 100 : view.topSize)
   const setHidden = (hidden: boolean): void => {
     view.collapsed = hidden
@@ -62,6 +64,7 @@ export default function StrongTabs({
   return (
     <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
       <PanelGroup
+        ref={panelGroupRef}
         direction="vertical"
         className="min-h-0 flex-1"
         onLayout={([size]) => {
@@ -77,7 +80,10 @@ export default function StrongTabs({
             />
           </div>
         </Panel>
-        <PanelResizeHandle
+        <RowResizeHandle
+          groupRef={panelGroupRef}
+          topMinSize={20}
+          bottomMinSize={20}
           aria-label="성경관주 높이 조절"
           disabled={collapsed}
           className={

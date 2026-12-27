@@ -1,16 +1,12 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { Virtuoso, VirtuosoHandle } from 'react-virtuoso'
-import {
-  Panel,
-  PanelGroup,
-  PanelResizeHandle,
-  type ImperativePanelGroupHandle
-} from 'react-resizable-panels'
+import { Panel, PanelGroup, type ImperativePanelGroupHandle } from 'react-resizable-panels'
 import { useAtomValue } from 'jotai'
 import { themeViewerAtom, themeTextSizeAtom } from '@renderer/store'
 import { isLight } from '@renderer/utils/contrastColor'
 import type { ThemeTopic, ThemeVerse, ThemeWord, ViewerSettings } from '@shared/types'
 import ColumnResizeHandle from '../common/ColumnResizeHandle'
+import RowResizeHandle from '../common/RowResizeHandle'
 import tw from 'twin.macro'
 
 const DEFAULT_COLORS: ViewerSettings = { backgroundColor: '#fff', textColor: '#000' }
@@ -183,9 +179,11 @@ function Article({ topic, section }: { topic: ThemeTopic; section: Section }): J
   const load = useMemo(() => () => api.words(topic.id), [topic.id])
   const { rows, message } = useRows(load)
   const [target, setTarget] = useState({ code: '', label: '' })
+  const panelGroupRef = useRef<ImperativePanelGroupHandle>(null)
   const code = target.code || rows?.[0]?.code
   return (
     <PanelGroup
+      ref={panelGroupRef}
       direction="vertical"
       className="h-full min-w-0"
       onLayout={(sizes) => {
@@ -266,9 +264,11 @@ function Article({ topic, section }: { topic: ThemeTopic; section: Section }): J
           </div>
         </div>
       </Panel>
-      <PanelResizeHandle
+      <RowResizeHandle
+        groupRef={panelGroupRef}
+        topMinSize={20}
+        bottomMinSize={15}
         aria-label="주제 해설과 참고 성경 높이 조정"
-        className="h-3pxr bg-gray-200 hover:bg-blue-400 data-[resize-handle-active=pointer]:bg-blue-400"
       />
       <Panel defaultSize={themeVersesSize} minSize={15}>
         {code ? (
